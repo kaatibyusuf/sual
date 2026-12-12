@@ -91,21 +91,6 @@ export function BadgeToast({ badge, onClose }) {
           className="badge-toast-share"
           onClick={handleShare}
           disabled={sharing}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            marginTop: 8,
-            padding: '6px 12px',
-            borderRadius: 999,
-            border: '1.5px solid rgba(255,255,255,0.4)',
-            background: 'rgba(255,255,255,0.1)',
-            color: 'inherit',
-            fontWeight: 700,
-            fontSize: '0.78rem',
-            cursor: sharing ? 'default' : 'pointer',
-            opacity: sharing ? 0.6 : 1,
-          }}
         >
           <ShareIcon /> {sharing ? 'Preparing…' : 'Share'}
         </button>
@@ -148,23 +133,9 @@ export function BadgeCard({ badge, earned }) {
           {!earned && <p className="badge-tooltip-locked">Not yet earned</p>}
           {earned && (
             <button
+              className="badge-card-share"
               onClick={handleShare}
               disabled={sharing}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 5,
-                marginTop: 6,
-                padding: '4px 10px',
-                borderRadius: 999,
-                border: '1.5px solid #85CCFF',
-                background: 'rgba(133,204,255,0.1)',
-                color: '#094570',
-                fontWeight: 700,
-                fontSize: '0.72rem',
-                cursor: sharing ? 'default' : 'pointer',
-                opacity: sharing ? 0.6 : 1,
-              }}
             >
               <ShareIcon /> {sharing ? 'Preparing…' : 'Share'}
             </button>

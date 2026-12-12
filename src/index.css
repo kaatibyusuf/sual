@@ -1,7 +1,10 @@
-/* ============================================
-   SUAL — Global Styles
+﻿/* ============================================
+   SUAL â€” Global Styles
    Brand: Pastel Blue #85CCFF | Regal Blue #094570 | White #FFFFFF
    ============================================ */
+
+/* Design tokens (additive; see tokens.css). Must stay above all rules. */
+@import "./tokens.css";
 
 :root {
   --pastel-blue: #85CCFF;
@@ -158,7 +161,7 @@ html[data-theme="dark"] body {
 }
 
 html, body {
-  overscroll-behavior-y: contain;
+  overscroll-behavior-y: none;
 }
 
 html[data-theme="dark"] .sidebar {

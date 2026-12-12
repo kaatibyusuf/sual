@@ -1,897 +1,205 @@
 /* ============================================
-   Home — dashboard restructure, no gold
-
-   Accents use only navy/sky — the exact swap already used
-   everywhere else in the app (navy #094570 in light mode, sky
-   #85CCFF in dark mode for the same role), instead of a separate
-   gold accent. The one exception is the pass/fail activity colors,
-   which reuse the app's own established green (#2e7d32 / #7fc98a,
-   same as quiz-option--correct).
-
-   Hero: navy in light mode, white in dark mode, with every child
-   element flipping tone along with it. The primary "Take a Quiz"
-   button is always the opposite tone of the hero itself — white
-   fill on the navy hero, navy fill on the white hero — the same
-   contrast logic the original pre-redesign primary button used.
-
-   Non-hero cards (tiles, standing cards, activity list) stay navy
-   in light mode and switch to the app's exact dark-card pair
-   (#0f1f2e / #1e3448) in dark mode, same as every other page.
+   Home ("Today") — redesign
+   Flat colours only, no gradients. Light and dark share one set of
+   variables, switched by [data-theme="dark"].
    ============================================ */
 
 .home-page {
-  --hm-navy: #094570;
-  --hm-sky: #85CCFF;
+  --td-bg: #F0F8FF;
+  --td-surface: #FFFFFF;
+  --td-surface2: #E6F2FC;
+  --td-border: #D3E6F4;
+  --td-text: #0A2E47;
+  --td-text2: #3F6C8C;
+  --td-accent: #094570;
+  --td-onaccent: #FFFFFF;
+  --td-soft: #E1F1FD;
+  --td-ok: #1B7A55;
+  --td-bad: #B4234F;
 
-  padding-top: 32px;
-}
+  --td-sky-bg: #E1F1FD;   --td-sky-fg: #094570;
+  --td-mint-bg: #DDF5EA;  --td-mint-fg: #1B7A55;
+  --td-amber-bg: #FFF1DC; --td-amber-fg: #8A4305;
 
-/* ── New top section: location/greeting row, prayer countdown card,
-   fasting tip card. Sits above the hero below. Kept strictly within
-   this page's stated navy/sky palette -- no new hues introduced,
-   including in the tip card, which does NOT use a cream/amber
-   background despite that being a common treatment for "tip" cards
-   elsewhere -- that would contradict this file's own design law. ── */
-
-.hm-top-row {
+  max-width: 720px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-top: 20px;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
+  flex-direction: column;
+  gap: 16px;
+  color: var(--td-text);
 }
 
-.hm-top-label {
-  font-size: 1.3rem;
-  font-weight: 800;
-  color: var(--hm-navy);
+[data-theme="dark"] .home-page {
+  --td-bg: #0E1A30;
+  --td-surface: #16253F;
+  --td-surface2: #0B1426;
+  --td-border: #27395B;
+  --td-text: #EEF2FF;
+  --td-text2: #B8C4E6;
+  --td-accent: #85CCFF;
+  --td-onaccent: #0A2E47;
+  --td-soft: #1E3A5F;
+  --td-ok: #6FD6A6;
+  --td-bad: #FF9DB8;
+
+  --td-sky-bg: #1E3A5F;   --td-sky-fg: #85CCFF;
+  --td-mint-bg: #173A34;  --td-mint-fg: #6FD6A6;
+  --td-amber-bg: #3B2E1C; --td-amber-fg: #FFC66E;
 }
 
-.hm-location-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 14px;
-  background: rgba(9, 69, 112, 0.08);
-  border-radius: 100px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--hm-navy);
+.home-page a { text-decoration: none; color: inherit; }
+.home-page p, .home-page h1, .home-page h2 { margin: 0; }
+.td-icon { flex: none; }
+.td-grow { flex: 1; min-width: 0; }
+.td-muted { color: var(--td-text2); display: inline-flex; }
+
+/* ── Header ── */
+.td-header { display: flex; align-items: flex-start; gap: 10px; }
+.td-header-text { flex: 1; min-width: 0; }
+.td-date { font-size: 0.8rem; font-weight: 500; color: var(--td-text2); }
+.td-greeting { font-size: 1.15rem; font-weight: 700; line-height: 1.35; margin-top: 2px; }
+
+.td-streak-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 36px; padding: 0 12px; border-radius: 999px;
+  background: var(--td-surface2); color: var(--td-text2);
+  font-size: 0.78rem; font-weight: 700; flex: none;
+}
+.td-streak-chip--on { background: var(--td-amber-bg); color: var(--td-amber-fg); }
+
+.td-round-btn {
+  width: 44px; height: 44px; border-radius: 999px; flex: none;
+  display: flex; align-items: center; justify-content: center; padding: 0;
+  background: var(--td-surface); color: var(--td-text);
+  border: 1px solid var(--td-border); cursor: pointer;
 }
 
-.hm-location-pill-icon {
-  display: inline-flex;
-  width: 14px;
-  height: 14px;
-}
-
-.hm-location-pill-icon svg {
-  width: 100%;
-  height: 100%;
-}
-
-.hm-greeting-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 18px;
-  flex-wrap: wrap;
-}
-
-.hm-greeting-arabic {
-  font-size: 2rem;
-  color: var(--hm-navy);
-  line-height: 1.1;
-}
-
-.hm-greeting-hijri {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: #6a8090;
-  white-space: nowrap;
-}
-
-/* Prayer countdown card -- reuses the exact same navy gradient
-   already established for other prayer-related surfaces in this
-   app, so it fits the "every card on this page is navy" language
-   naturally rather than needing a special case. */
-.hm-prayer-card {
-  position: relative;
-  background: linear-gradient(160deg, #062f4a, var(--hm-navy));
-  border-radius: 20px;
-  padding: 22px 22px 0;
-  margin-bottom: 18px;
-  overflow: hidden;
-}
-
-.hm-prayer-card-top {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-bottom: 18px;
-}
-
-.hm-prayer-card-side {
-  flex-shrink: 0;
-}
-
-.hm-prayer-card-side--right {
-  text-align: right;
-}
-
-.hm-prayer-card-time {
-  font-size: 1rem;
-  font-weight: 800;
-  color: #ffffff;
-  font-variant-numeric: tabular-nums;
-  margin-bottom: 2px;
-}
-
-.hm-prayer-card-name {
-  font-size: 0.78rem;
-  color: rgba(255, 255, 255, 0.65);
-}
-
-.hm-prayer-card-progress-track {
-  flex: 1;
-  height: 6px;
-  border-radius: 100px;
-  background: rgba(255, 255, 255, 0.18);
-  overflow: hidden;
-}
-
-.hm-prayer-card-progress-fill {
-  height: 100%;
-  background: #ffffff;
-  border-radius: 100px;
-  transition: width 0.6s ease;
-}
-
-.hm-prayer-card-countdown {
-  font-size: 2.4rem;
-  font-weight: 800;
-  color: #ffffff;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
-  margin-bottom: 14px;
-  position: relative;
-  z-index: 1;
-}
-
-.hm-prayer-card-illustration {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 55%;
-  max-width: 220px;
-  line-height: 0;
-  opacity: 0.9;
-}
-
-.hm-prayer-illustration-svg {
-  width: 100%;
-  height: auto;
+/* ── Cards ── */
+.td-card {
   display: block;
-  --hm-illus-moon: rgba(255, 255, 255, 0.9);
-  --hm-illus-star: var(--hm-sky);
-  /* FIX: raised opacity noticeably vs. the earlier mountain values
-     (0.12/0.22) -- the previous illustration was reported as not
-     clear enough, and part of that was simply low contrast against
-     the navy gradient card, not just the shape being abstract. */
-  --hm-illus-mosque: rgba(255, 255, 255, 0.4);
-  --hm-illus-door: rgba(4, 30, 48, 0.55);
-  --hm-illus-tree: rgba(133, 204, 255, 0.4);
-  --hm-illus-tree-trunk: rgba(255, 255, 255, 0.3);
-}
-
-/* Fasting tip card -- navy, matching every other card on this page,
-   not a cream/amber "tip" treatment. The lantern icon is white/sky,
-   not the amber tone a lantern might suggest, for the same reason. */
-.hm-tip-card {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 18px 20px;
-  background: var(--hm-navy);
-  border-radius: 16px;
-  margin-bottom: 20px;
-}
-
-.hm-tip-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  flex-shrink: 0;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.14);
-  color: #ffffff;
-}
-
-.hm-tip-icon svg {
-  width: 18px;
-  height: 18px;
-}
-
-.hm-tip-text {
-  flex: 1;
-  font-size: 0.88rem;
-  color: #ffffff;
-  line-height: 1.6;
-  margin: 0;
-}
-
-.hm-tip-source {
-  color: var(--hm-sky);
-  font-weight: 600;
-}
-
-/* ── Hero ────────────────────────────────────────────────────── */
-.hm-hero {
-  padding: 26px 24px 24px;
-  margin-bottom: 22px;
-  background: var(--hm-navy);
+  background: var(--td-surface);
+  border: 1px solid var(--td-border);
   border-radius: 20px;
-  box-shadow: 0 8px 24px rgba(9, 69, 112, 0.18);
-  transition: background 0.15s ease;
-  position: relative;
-  overflow: hidden;
-}
-
-.hm-hero-bismillah {
-  color: rgba(255, 255, 255, 0.55);
-  font-size: 1.05rem;
-  margin-bottom: 14px;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
-}
-
-.hm-hero-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 18px;
-  flex-wrap: wrap;
-}
-
-.hm-hero-greeting {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.75);
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
-}
-
-.hm-hero-streak {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 10px;
-  border-radius: 100px;
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  color: #ffffff;
-  font-size: 0.72rem;
-  font-weight: 700;
-}
-
-.hm-hero-streak svg {
-  width: 12px;
-  height: 12px;
-}
-
-.hm-hero-value {
-  font-size: 2rem;
-  font-weight: 800;
-  color: #ffffff;
-  line-height: 1.2;
-  margin-bottom: 4px;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
-}
-
-.hm-hero-sub {
-  font-size: 0.82rem;
-  color: rgba(255, 255, 255, 0.6);
-  margin-bottom: 22px;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
-}
-
-.hm-hero-actions {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.hm-hero-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 11px 18px;
-  border-radius: 100px;
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: #ffffff;
-  font-size: 0.82rem;
-  font-weight: 700;
-  text-decoration: none;
-  transition: background 0.15s ease, transform 0.15s ease;
-}
-
-.hm-hero-btn svg {
-  width: 15px;
-  height: 15px;
-}
-
-.hm-hero-btn:hover {
-  background: rgba(255, 255, 255, 0.2);
-  transform: translateY(-1px);
-}
-
-.hm-hero-btn:focus-visible {
-  outline: 2px solid #ffffff;
-  outline-offset: 2px;
-}
-
-/* Primary action — opposite tone of the hero, same contrast logic
-   the original pre-redesign "home-account-btn--primary" used. */
-.hm-hero-btn--fill {
-  background: #ffffff;
-  border-color: #ffffff;
-  color: var(--hm-navy);
-}
-
-.hm-hero-btn--fill:hover {
-  background: rgba(255, 255, 255, 0.9);
-}
-
-/* ── Streak card ────────────────────────────────────────────── */
-.hm-streak {
-  background: #ffffff;
-  border: 1.5px solid #e0e8f0;
-  border-radius: 16px;
-  padding: 16px 18px;
-  margin-bottom: 22px;
-}
-
-.hm-streak-top {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 14px;
-}
-
-.hm-streak-flame {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: rgba(46, 138, 99, 0.12);
-  color: #2e8a63;
-  flex-shrink: 0;
-}
-
-.hm-streak-flame svg {
-  width: 20px;
-  height: 20px;
-}
-
-.hm-streak-count {
-  font-size: 0.95rem;
-  font-weight: 800;
-  color: var(--hm-navy);
-  margin: 0;
-}
-
-.hm-streak-sub {
-  font-size: 0.78rem;
-  color: #6a8090;
-  margin: 2px 0 0;
-}
-
-.hm-streak-week {
-  display: flex;
-  justify-content: space-between;
-}
-
-.hm-streak-day {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-}
-
-.hm-streak-dot {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: #eef1f4;
-  border: 1.5px solid #e0e8f0;
-}
-
-.hm-streak-dot--active {
-  background: #2e8a63;
-  border-color: #2e8a63;
-}
-
-.hm-streak-dot--today {
-  box-shadow: 0 0 0 2px #85CCFF;
-}
-
-.hm-streak-day-label {
-  font-size: 0.68rem;
-  font-weight: 700;
-  color: #8a9ab0;
-}
-
-/* ── Section shell ──────────────────────────────────────────── */
-.hm-section {
-  margin-bottom: 24px;
-}
-
-.hm-section-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-
-.hm-section-title {
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: var(--hm-navy);
-}
-
-.hm-section-title .arabic {
-  font-weight: 400;
-  color: var(--hm-navy);
-  opacity: 0.65;
-  font-size: 1rem;
-  margin-left: 6px;
-}
-
-.hm-section-link {
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--hm-navy);
-  text-decoration: none;
-}
-
-.hm-section-link:hover {
-  text-decoration: underline;
-}
-
-/* ── Explore tile grid ──────────────────────────────────────── */
-.hm-tiles {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
-}
-
-.hm-tile {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 16px 6px 12px;
-  background: var(--hm-navy);
-  border-radius: 16px;
-  text-decoration: none;
-  transition: filter 0.15s ease, transform 0.15s ease;
-}
-
-.hm-tile:hover {
-  filter: brightness(1.1);
-  transform: translateY(-1px);
-}
-
-.hm-tile-icon {
-  width: 22px;
-  height: 22px;
-  color: #ffffff;
-}
-
-.hm-tile-icon svg {
-  width: 100%;
-  height: 100%;
-}
-
-.hm-tile-label {
-  font-size: 0.68rem;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.9);
-  text-align: center;
-  line-height: 1.25;
-}
-
-/* ── Standing cards (Today / Continue Reading) ─────────────── */
-.hm-standing-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-bottom: 24px;
-}
-
-.hm-standing-card {
-  padding: 18px 16px;
-  background: var(--hm-navy);
-  border-radius: 16px;
-  min-width: 0;
-  text-decoration: none;
-  display: block;
-}
-
-.hm-standing-card--link {
-  transition: filter 0.15s ease, transform 0.15s ease;
-}
-
-.hm-standing-card--link:hover {
-  filter: brightness(1.1);
-  transform: translateY(-1px);
-}
-
-.hm-standing-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.14);
-  margin-bottom: 12px;
-}
-
-.hm-standing-icon svg {
-  width: 18px;
-  height: 18px;
-  color: #ffffff;
-}
-
-/* FIX: --gold and --emerald were referenced in Home.jsx with no
-   matching rule anywhere in this file -- both icon badges rendered
-   with zero visual differentiation from each other. Class names kept
-   as-is (renaming would mean touching Home.jsx's classNames too, not
-   necessary just to fix the missing styling) but defined using only
-   this page's actual navy/sky palette, per this file's own stated
-   "no gold" design law in the header comment above -- not the
-   literal colors their legacy names suggest. */
-.hm-standing-icon--gold {
-  background: rgba(255, 255, 255, 0.22);
-}
-
-.hm-standing-icon--emerald {
-  background: rgba(133, 204, 255, 0.28);
-}
-
-.hm-standing-label {
-  font-size: 0.7rem;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.55);
-  margin-bottom: 4px;
-}
-
-.hm-standing-value {
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: #ffffff;
-  line-height: 1.3;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  margin-bottom: 8px;
-}
-
-.hm-standing-tag {
-  display: inline-block;
-  font-size: 0.68rem;
-  font-weight: 700;
-  color: var(--hm-sky);
-}
-
-/* Same historical-name-vs-actual-palette reasoning as
-   --gold/--emerald above: this stays within navy/sky (a bolder
-   white here, rather than base sky) purely to differentiate the
-   Stories card's tag from the Hijri Date card's default sky tag. */
-.hm-standing-tag--emerald {
-  color: #ffffff;
-}
-
-/* ── Recent activity list ──────────────────────────────────── */
-.hm-activity-card {
-  background: var(--hm-navy);
-  border-radius: 16px;
-  padding: 6px 16px;
-}
-
-.hm-activity-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 13px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.hm-activity-row:last-child {
-  border-bottom: none;
-}
-
-.hm-activity-badge {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.14);
-  flex-shrink: 0;
-}
-
-.hm-activity-badge svg {
-  width: 16px;
-  height: 16px;
-  color: #ffffff;
-}
-
-/* FIX: same missing-rule gap as the standing-icon modifiers above --
-   --pass and --low were referenced in Home.jsx with nothing defined
-   here, so every activity badge looked identical regardless of
-   whether the quiz was passed. Kept within navy/sky. */
-.hm-activity-badge--pass {
-  background: rgba(255, 255, 255, 0.26);
-}
-
-.hm-activity-badge--low {
-  background: rgba(133, 204, 255, 0.22);
-}
-
-.hm-activity-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  flex: 1;
-  gap: 2px;
-}
-
-.hm-activity-name {
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: #ffffff;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.hm-activity-date {
-  font-size: 0.72rem;
-  color: rgba(255, 255, 255, 0.5);
-}
-
-.hm-activity-score {
-  font-size: 0.85rem;
-  font-weight: 700;
-  flex-shrink: 0;
-}
-
-.hm-activity-score--pass {
-  color: #7fc98a;
-}
-
-.hm-activity-score--low {
-  color: var(--hm-sky);
-}
-
-/* ── Referral banner ────────────────────────────────────────── */
-.hm-referral {
-  --hm-referral-bg: var(--hm-navy);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 16px 18px;
-  margin-bottom: 20px;
-  background: var(--hm-referral-bg);
-  border-radius: 14px;
-  text-decoration: none;
-  transition: filter 0.15s ease, transform 0.15s ease;
-}
-
-.hm-referral:hover {
-  filter: brightness(1.1);
-  transform: translateY(-1px);
-}
-
-.hm-referral-icons {
-  position: relative;
-  display: flex;
-  align-items: center;
-  width: 50px;
-  height: 34px;
-  flex-shrink: 0;
-}
-
-.hm-referral-icon {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.14);
-  border: 2px solid var(--hm-referral-bg);
-}
-
-.hm-referral-icon svg {
-  width: 17px;
-  height: 17px;
-  color: #ffffff;
-}
-
-.hm-referral-icon--lock {
-  left: 0;
-  z-index: 1;
-}
-
-.hm-referral-icon--coins {
-  left: 20px;
-}
-
-/* For a banner with a single icon (e.g. the leaderboard CTA), not
-   two overlapping ones like --lock/--coins — centered within the
-   same 50px-wide wrapper instead of using either offset. */
-.hm-referral-icon--single {
-  left: 8px;
-}
-
-.hm-referral-text {
-  flex: 1;
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: #ffffff;
-}
-
-.hm-referral-arrow {
-  font-size: 1rem;
-  color: rgba(255, 255, 255, 0.7);
-  flex-shrink: 0;
-}
-
-/* ── Hero: deliberately has NO dark-mode override anymore. This
-   block used to flip the hero from navy-with-white-text to a
-   white-card-with-navy-text, back when the hero was a flat color
-   fill. Now the background is a real photo in BOTH themes (only
-   which photo shows changes, based on time of day via isNight — site
-   theme has no effect on that) — so the white text + shadow already
-   defined above needs to stay exactly as-is regardless of theme. The
-   old flip-to-white-card rules, left in place after the photo was
-   added, were painting dark navy text over a dark night photo —
-   dark-on-dark, illegible by construction, not just low contrast. ── */
-
-/* ── Section-title text adapts to page theme; every card above
-   stays the same navy/dark-card fill in both themes ── */
-[data-theme="dark"] .hm-top-label,
-[data-theme="dark"] .hm-greeting-arabic,
-[data-theme="dark"] .hm-section-title,
-[data-theme="dark"] .hm-section-title .arabic,
-[data-theme="dark"] .hm-section-link {
-  color: var(--hm-sky);
-}
-
-[data-theme="dark"] .hm-location-pill {
-  background: rgba(133, 204, 255, 0.12);
-  color: var(--hm-sky);
-}
-
-[data-theme="dark"] .hm-greeting-hijri {
-  color: #7d93a6;
-}
-
-/* Non-hero cards switch to the exact dark-card pair used everywhere
-   else in the app — now including the two new cards above the hero. */
-[data-theme="dark"] .hm-tile,
-[data-theme="dark"] .hm-standing-card,
-[data-theme="dark"] .hm-activity-card,
-[data-theme="dark"] .hm-streak,
-[data-theme="dark"] .hm-referral,
-[data-theme="dark"] .hm-tip-card {
-  background: #0f1f2e;
-  border: 1px solid #1e3448;
-  --hm-referral-bg: #0f1f2e;
-}
-
-[data-theme="dark"] .hm-tile-icon,
-[data-theme="dark"] .hm-standing-icon svg,
-[data-theme="dark"] .hm-activity-badge svg,
-[data-theme="dark"] .hm-referral-icon svg,
-[data-theme="dark"] .hm-tip-icon {
-  color: var(--hm-sky);
-}
-
-[data-theme="dark"] .hm-tile-label,
-[data-theme="dark"] .hm-activity-name,
-[data-theme="dark"] .hm-standing-value,
-[data-theme="dark"] .hm-referral-text,
-[data-theme="dark"] .hm-tip-text {
-  color: #c8e0f5;
-}
-
-[data-theme="dark"] .hm-standing-icon,
-[data-theme="dark"] .hm-activity-badge,
-[data-theme="dark"] .hm-referral-icon,
-[data-theme="dark"] .hm-tip-icon {
-  background: rgba(133, 204, 255, 0.12);
-}
-
-[data-theme="dark"] .hm-tip-source {
-  color: var(--hm-sky);
-}
-
-[data-theme="dark"] .hm-referral-arrow {
-  color: #7d93a6;
-}
-
-[data-theme="dark"] .hm-standing-label,
-[data-theme="dark"] .hm-activity-date {
-  color: #7d93a6;
-}
-
-[data-theme="dark"] .hm-streak-count {
-  color: #c8e0f5;
-}
-
-[data-theme="dark"] .hm-streak-sub,
-[data-theme="dark"] .hm-streak-day-label {
-  color: #7d93a6;
-}
-
-[data-theme="dark"] .hm-streak-dot {
-  background: #1e3448;
-  border-color: #1e3448;
-}
-
-[data-theme="dark"] .hm-streak-dot--active {
-  background: #7fc98a;
-  border-color: #7fc98a;
-}
-
-[data-theme="dark"] .hm-streak-flame {
-  background: rgba(127, 201, 138, 0.15);
-  color: #7fc98a;
-}
-
-[data-theme="dark"] .hm-activity-row {
-  border-bottom-color: #1e3448;
-}
-
-@media (max-width: 480px) {
-  .hm-tiles { grid-template-columns: repeat(3, 1fr); }
-  .hm-hero-value { font-size: 1.7rem; }
-}
+  padding: 16px;
+}
+.td-row { display: flex; align-items: center; gap: 12px; }
+.td-row--top { align-items: center; gap: 14px; }
+.td-title { font-size: 1.05rem; font-weight: 700; }
+.td-card-title { font-size: 1.1rem; font-weight: 700; }
+.td-sub { font-size: 0.8rem; color: var(--td-text2); line-height: 1.45; margin-top: 2px; }
+.td-eyebrow { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--td-accent); }
+.td-error { font-size: 0.78rem; color: var(--td-bad); margin-top: 8px; }
+
+/* ── Icon tiles ── */
+.td-tile {
+  width: 44px; height: 44px; border-radius: 14px; flex: none;
+  display: flex; align-items: center; justify-content: center;
+}
+.td-tile--sm { width: 40px; height: 40px; border-radius: 12px; }
+.td-tile--lg { width: 48px; height: 48px; border-radius: 16px; }
+.td-tile--sky { background: var(--td-sky-bg); color: var(--td-sky-fg); }
+.td-tile--mint { background: var(--td-mint-bg); color: var(--td-mint-fg); }
+.td-tile--amber { background: var(--td-amber-bg); color: var(--td-amber-fg); }
+.td-tile--off { background: var(--td-surface2); color: var(--td-text2); }
+
+/* ── Prayer ── */
+.td-bar { height: 6px; border-radius: 999px; background: var(--td-surface2); margin-top: 14px; overflow: hidden; }
+.td-bar-fill { height: 100%; border-radius: 999px; background: var(--td-accent); transition: width 0.6s ease; }
+
+/* ── Plan ── */
+.td-ring { position: relative; width: 64px; height: 64px; flex: none; }
+.td-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); fill: none; stroke-width: 7; }
+.td-ring-track { stroke: var(--td-surface2); }
+.td-ring-fill { stroke: var(--td-accent); stroke-linecap: round; }
+.td-ring-label {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 0.9rem; font-weight: 700;
+}
+
+.td-list { margin-top: 8px; }
+.td-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--td-border); }
+.td-list .td-item:first-child { border-top: none; }
+.td-item-title { display: block; font-size: 0.95rem; font-weight: 600; }
+.td-item-sub { display: block; font-size: 0.75rem; color: var(--td-text2); margin-top: 1px; }
+.td-done {
+  width: 24px; height: 24px; border-radius: 999px; flex: none;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--td-ok); color: var(--td-onaccent);
+}
+[data-theme="dark"] .td-done { color: #0A2E47; }
+
+.td-btn {
+  display: flex; align-items: center; justify-content: center;
+  height: 48px; margin-top: 4px; border-radius: 16px;
+  background: var(--td-accent); color: var(--td-onaccent) !important;
+  font-size: 0.95rem; font-weight: 600;
+}
+
+/* ── Quick tiles ── */
+.td-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.td-mini { display: flex; flex-direction: column; gap: 2px; padding: 16px; border-radius: 20px; }
+.td-mini .td-icon { margin-bottom: 8px; }
+.td-mini--mint { background: var(--td-mint-bg); color: var(--td-mint-fg) !important; }
+.td-mini--amber { background: var(--td-amber-bg); color: var(--td-amber-fg) !important; }
+.td-mini-big { font-size: 1.05rem; font-weight: 700; }
+.td-mini-sub { font-size: 0.78rem; font-weight: 500; }
+
+/* ── Streak ── */
+.td-pill-btn {
+  display: inline-flex; align-items: center; gap: 6px; flex: none;
+  padding: 8px 14px; border-radius: 999px; cursor: pointer;
+  background: var(--td-soft); color: var(--td-accent);
+  border: 1px solid var(--td-border); font-size: 0.8rem; font-weight: 700;
+}
+.td-pill-btn:disabled { opacity: 0.6; cursor: default; }
+
+.td-week { display: flex; justify-content: space-between; margin-top: 16px; }
+.td-day { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.td-dot {
+  width: 32px; height: 32px; border-radius: 999px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--td-surface2); color: #0A2E47;
+}
+.td-dot--on { background: #FFB347; }
+.td-dot--today { box-shadow: 0 0 0 2px var(--td-accent); }
+.td-day-label { font-size: 0.72rem; font-weight: 600; color: var(--td-text2); }
+
+.td-link {
+  display: block; margin-top: 14px; padding-top: 14px;
+  border-top: 1px solid var(--td-border);
+  text-align: center; font-size: 0.85rem; font-weight: 700; color: var(--td-accent) !important;
+}
+.td-link--inline { margin: 0; padding: 0; border: none; font-size: 0.8rem; }
+
+/* ── Tip ── */
+.td-tip { display: flex; align-items: flex-start; gap: 12px; background: var(--td-amber-bg); border-color: transparent; }
+.td-tip-text { font-size: 0.85rem; line-height: 1.55; color: var(--td-text); }
+.td-tip-source { color: var(--td-amber-fg); font-weight: 600; }
+
+/* ── Ayah ── */
+.td-ayah { background: var(--td-soft); border-radius: 20px; padding: 18px 18px 20px; }
+.td-ayah-ar {
+  font-family: 'Amiri', serif; font-size: 1.6rem; line-height: 1.9;
+  text-align: right; color: var(--td-text); margin-top: 8px;
+}
+.td-ayah-en { font-size: 0.9rem; line-height: 1.5; margin-top: 6px; }
+.td-ayah-ref { font-size: 0.75rem; font-weight: 500; color: var(--td-text2); margin-top: 6px; }
+
+/* ── Recent ── */
+.td-item--static { cursor: default; }
+.td-score {
+  width: 36px; height: 36px; border-radius: 999px; flex: none;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.85rem; font-weight: 700;
+}
+.td-score--pass { background: var(--td-mint-bg); color: var(--td-mint-fg); }
+.td-score--low { background: var(--td-amber-bg); color: var(--td-amber-fg); }
+
+/* ── Link rows ── */
+.td-linkrow { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .hm-prayer-card-progress-fill {
-    transition: none;
-  }
-}
-
-/* ── Streak history link ───────────────────────────────────── */
-.hm-streak-history-link {
-  display: block;
-  margin-top: 14px;
-  padding-top: 14px;
-  border-top: 1px solid #eef1f4;
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: var(--hm-navy);
-  text-decoration: none;
-  text-align: center;
-}
-
-.hm-streak-history-link:hover {
-  text-decoration: underline;
-}
-
-[data-theme="dark"] .hm-streak-history-link {
-  color: var(--hm-sky);
-  border-top-color: #1e3448;
+  .td-bar-fill { transition: none; }
 }

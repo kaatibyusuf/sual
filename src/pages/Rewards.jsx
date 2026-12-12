@@ -200,8 +200,8 @@ export default function Rewards({ user }) {
           <div className="rewards-card">
             <h3 className="rewards-card-title">Ways to earn</h3>
             <ul className="rewards-earn-list">
-              <li><span className="rewards-earn-icon">◆</span> 1 coin per question in any quiz you complete</li>
-              <li><span className="rewards-earn-icon">◆</span> Up to 200 coins a day from quizzes</li>
+              <li><span className="rewards-earn-icon" aria-hidden="true" /> 1 coin per question in any quiz you complete</li>
+              <li><span className="rewards-earn-icon" aria-hidden="true" /> Up to 200 coins a day from quizzes</li>
 
             </ul>
           </div>

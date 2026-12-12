@@ -5,7 +5,6 @@ import { supabase } from './lib/supabase.js'
 import Sidebar from './components/Sidebar.jsx'
 import Toolbar from './components/Toolbar.jsx'
 import BottomNav from './components/BottomNav.jsx'
-import SplashScreen from './components/SplashScreen.jsx'
 import NotificationBell from './components/NotificationBell.jsx'
 import StreakNudge from './components/StreakNudge.jsx'
 import AppLockScreen from './components/AppLockScreen.jsx'
@@ -24,6 +23,7 @@ const LevelSelect         = lazy(() => import('./pages/LevelSelect.jsx'))
 const Home                = lazy(() => import('./pages/Home.jsx'))
 const Discipline          = lazy(() => import('./pages/Discipline.jsx'))
 const DisciplineReader    = lazy(() => import('./pages/DisciplineReader.jsx'))
+const Practice            = lazy(() => import('./pages/Practice.jsx'))
 const Quiz                = lazy(() => import('./pages/Quiz.jsx'))
 const Flashcards          = lazy(() => import('./pages/Flashcards.jsx'))
 const Stories             = lazy(() => import('./pages/Stories.jsx'))
@@ -49,25 +49,36 @@ const Rewards = lazy(() => import('./pages/Rewards.jsx'))
 const NewMuslim = lazy(() => import('./pages/NewMuslim.jsx'))
 const ArabicDictionary = lazy(() => import('./pages/ArabicDictionary.jsx'))
 const Adab = lazy(() => import('./pages/Adab.jsx'))
-const KnowledgeGraph = lazy(() => import('./pages/KnowledgeGraph.jsx'))
 const TajweedClass = lazy(() => import('./pages/TajweedClass.jsx'))
 const SeerahClass = lazy(() => import('./pages/SeerahClass.jsx'))
 const ArabiyyahClass = React.lazy(() => import('./pages/ArabiyyahClass'));
 const Fusuul = React.lazy(() => import('./pages/Fusuul'));
 const HadeethClass = React.lazy(() => import('./pages/HadeethClass'));
-const FeedbackBoard        = lazy(() => import('./pages/FeedbackBoard.jsx'))
-// Sual Marketplace
-const MarketplaceCatalog          = lazy(() => import('./pages/MarketplaceCatalog.jsx'))
-const MarketplaceCourseDetail     = lazy(() => import('./pages/MarketplaceCourseDetail.jsx'))
-const MarketplaceCart             = lazy(() => import('./pages/MarketplaceCart.jsx'))
-const MarketplaceCheckoutComplete = lazy(() => import('./pages/MarketplaceCheckoutComplete.jsx'))
-const MarketplaceLearn            = lazy(() => import('./pages/MarketplaceLearn.jsx'))
-const MarketplaceMyCourses        = lazy(() => import('./pages/MarketplaceMyCourses.jsx'))
+
 // Public, unauthenticated — see the isPublicRoute check in AppInner
 // below. Someone verifying a certificate (an employer, a family
 // member) will not have a Sual account.
 const CertificateVerify           = lazy(() => import('./pages/CertificateVerify.jsx'))
 const StreakHistory                = lazy(() => import('./pages/StreakHistory.jsx'))
+// Design preview of the redesigned app (standalone, see /redesign below).
+const SualRedesign                 = lazy(() => import('./redesign/SualRedesign.jsx'))
+
+// Shown while auth/level state loads on launch: flat navy, no splash.
+function LaunchLoading() {
+  return (
+    <div style={{
+      minHeight: '100vh',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      background: '#0B2540',
+    }}>
+      <div style={{ fontFamily: 'Amiri, serif', fontSize: '3.5rem', color: '#85CCFF' }}>
+        سُؤَال
+      </div>
+    </div>
+  )
+}
 
 function RouteFallback() {
   return (
@@ -91,7 +102,6 @@ const WELCOME_SEEN_KEY = 'sual-welcome-seen'
 // export below, instead of being the default export itself.
 function AppInner() {
   const location = useLocation()
-  const [showSplash, setShowSplash] = useState(true)
   const [user, setUser] = useState(null)
   const [authLoading, setAuthLoading] = useState(true)
   const [userLevel, setUserLevel] = useState(null)
@@ -284,27 +294,19 @@ function AppInner() {
     )
   }
 
-  if (showSplash) {
-    return <SplashScreen onDone={() => setShowSplash(false)} />
+  // Design preview of the redesigned app: standalone, no auth and no
+  // old app chrome. Remove once the redesign replaces the real screens.
+  if (location.pathname === '/redesign') {
+    return (
+      <Suspense fallback={<RouteFallback />}>
+        <SualRedesign />
+      </Suspense>
+    )
   }
 
   if (authLoading) {
     return (
-      <div style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'linear-gradient(160deg, #062f4a, #094570)',
-      }}>
-        <div style={{
-          fontFamily: 'Amiri, serif',
-          fontSize: '3rem',
-          color: '#ffffff',
-        }}>
-          سُؤَال
-        </div>
-      </div>
+      <LaunchLoading />
     )
   }
 
@@ -333,17 +335,7 @@ function AppInner() {
 
   if (!kidCheckDone) {
     return (
-      <div style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'linear-gradient(160deg, #062f4a, #094570)',
-      }}>
-        <div style={{ fontFamily: 'Amiri, serif', fontSize: '3rem', color: '#ffffff' }}>
-          سُؤَال
-        </div>
-      </div>
+      <LaunchLoading />
     )
   }
 
@@ -375,17 +367,7 @@ function AppInner() {
 
   if (levelLoading) {
     return (
-      <div style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'linear-gradient(160deg, #062f4a, #094570)',
-      }}>
-        <div style={{ fontFamily: 'Amiri, serif', fontSize: '3rem', color: '#ffffff' }}>
-          سُؤَال
-        </div>
-      </div>
+      <LaunchLoading />
     )
   }
 
@@ -427,9 +409,10 @@ function AppInner() {
               <Route path="/disciplines" element={<Disciplines />} />
               <Route path="/discipline/:id" element={<Discipline userLevel={userLevel} user={user} />} />
               <Route path="/discipline/:id/:level/:qid" element={<DisciplineReader user={user} />} />
+              <Route path="/practice" element={<Practice user={user} />} />
               <Route path="/quiz" element={<Quiz user={user} userLevel={userLevel} />} />
               <Route path="/flashcards" element={<Flashcards />} />
-              <Route path="/stories" element={<Stories />} />
+              <Route path="/stories" element={<Stories user={user} />} />
               <Route path="/duas" element={<Duas user={user} />} />
               <Route path="/calendar" element={<Calendar />} />
               <Route path="/fiqh" element={<Fiqh />} />
@@ -444,29 +427,19 @@ function AppInner() {
               <Route path="/add-to-home-screen" element={<AddToHomeScreen />} />
               <Route path="/qiwaamah" element={<Qiwaamah user={user} />} />
               <Route path="/zakaat" element={<Zakaat user={user} />} />
-      
               <Route path="/womens-fiqh" element={<WomensFiqh user={user} />} />
-              <Route path="*" element={<Home user={user} />} />
-              <Route path="/stories" element={<Stories user={user} />} />
               <Route path="/leaderboard" element={<Leaderboard user={user} />} />
               <Route path="/rewards" element={<Rewards user={user} />} />
               <Route path="/new-muslim" element={<NewMuslim user={user} />} />
               <Route path="/arabic-dictionary" element={<ArabicDictionary user={user} />} />
               <Route path="/adab" element={<Adab user={user} />} />
-              <Route path="/knowledge-graph" element={<KnowledgeGraph />} />
               <Route path="/tajweed-class" element={<TajweedClass user={user} />} />
               <Route path="/seerah-class" element={<SeerahClass user={user} />} />
               <Route path="/arabiyyah-class" element={<ArabiyyahClass user={user} />} />
               <Route path="/fusuul" element={<Fusuul />} />
               <Route path="/hadeeth-class" element={<HadeethClass user={user} />} />
-              <Route path="/feedback" element={<FeedbackBoard />} />
-              <Route path="/marketplace" element={<MarketplaceCatalog user={user} />} />
-              <Route path="/marketplace/course/:slug" element={<MarketplaceCourseDetail user={user} />} />
-              <Route path="/marketplace/cart" element={<MarketplaceCart user={user} />} />
-              <Route path="/marketplace/checkout-complete" element={<MarketplaceCheckoutComplete />} />
-              <Route path="/marketplace/learn/:slug" element={<MarketplaceLearn user={user} />} />
-              <Route path="/marketplace/my-courses" element={<MarketplaceMyCourses user={user} />} />
               <Route path="/streak-history" element={<StreakHistory user={user} />} />
+              <Route path="*" element={<Home user={user} />} />
             </Routes>
           </Suspense>
         </main>

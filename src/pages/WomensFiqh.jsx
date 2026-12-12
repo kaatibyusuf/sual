@@ -1420,7 +1420,7 @@ export default function WomensFiqh({ user }) {
                 </div>
               </div>
             ) : (
-              <button className="btn btn-ghost" onClick={openStopPicker} style={{ marginTop: 12, color: '#c0392b' }}>
+              <button className="btn btn-ghost wf-stop-btn" onClick={openStopPicker} style={{ marginTop: 12 }}>
                 Mark bleeding stopped
               </button>
             )}

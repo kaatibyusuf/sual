@@ -94,7 +94,7 @@ export default function StreakHistory({ user }) {
           {ICONS.back}
         </button>
         <p className="sh-title">Streak History</p>
-        <span style={{ width: 24 }} />
+        <span className="sh-top-spacer" />
       </div>
 
       <div className="sh-headline">

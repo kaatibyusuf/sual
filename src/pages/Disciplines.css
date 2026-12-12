@@ -1,101 +1,90 @@
+/* Learn hub — flat colours, one hue per discipline. */
+
+.disciplines-page {
+  --d-text: #0A2E47;
+  --d-text2: #3F6C8C;
+  --d-border: #D3E6F4;
+  --d-soft: #E1F1FD;
+  --d-accent: #094570;
+  max-width: 900px;
+  padding-top: 20px;
+  color: var(--d-text);
+}
+
+[data-theme="dark"] .disciplines-page {
+  --d-text: #EEF2FF;
+  --d-text2: #B8C4E6;
+  --d-border: #27395B;
+  --d-soft: #1E3A5F;
+  --d-accent: #85CCFF;
+}
+
 .disciplines-header {
-  margin-bottom: 28px;
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  margin-bottom: 20px;
+}
+.disciplines-title { font-size: 1.5rem; font-weight: 700; margin: 0; }
+.disciplines-subtitle { font-size: 0.88rem; line-height: 1.55; color: var(--d-text2); margin: 4px 0 0; }
+.disciplines-level {
+  flex: none; padding: 6px 12px; border-radius: 999px;
+  background: var(--d-soft); color: var(--d-accent); font-size: 0.75rem; font-weight: 700;
 }
 
 .disciplines-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 16px;
+  gap: 14px;
 }
 
 .disciplines-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 20px;
-  background: #eef6fc;
-  border: 1px solid #d0e8f8;
-  border-radius: 14px;
+  --c-bg: #E1F1FD; --c-fg: #094570;
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 18px; border-radius: 20px;
+  background: var(--c-bg); color: var(--c-fg);
   text-decoration: none;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition: transform 0.15s ease;
 }
+.disciplines-card:hover { transform: translateY(-2px); }
+.disciplines-card:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 2px; }
 
-.disciplines-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 8px 20px rgba(13, 74, 115, 0.12);
-}
+.disciplines-card--sky   { --c-bg: #E1F1FD; --c-fg: #094570; }
+.disciplines-card--amber { --c-bg: #FFF1DC; --c-fg: #8A4305; }
+.disciplines-card--mint  { --c-bg: #DDF5EA; --c-fg: #1B7A55; }
+.disciplines-card--lilac { --c-bg: #ECE7FB; --c-fg: #5B3FB5; }
+.disciplines-card--rose  { --c-bg: #FDE6EC; --c-fg: #B4234F; }
+.disciplines-card--teal  { --c-bg: #D9F3F4; --c-fg: #0F6E73; }
+.disciplines-card--slate { --c-bg: #E7ECF3; --c-fg: #3A4A63; }
+.disciplines-card--sand  { --c-bg: #F4ECDC; --c-fg: #7A5A1E; }
 
-.disciplines-card-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
+[data-theme="dark"] .disciplines-card--sky   { --c-bg: #1E3A5F; --c-fg: #85CCFF; }
+[data-theme="dark"] .disciplines-card--amber { --c-bg: #3B2E1C; --c-fg: #FFC66E; }
+[data-theme="dark"] .disciplines-card--mint  { --c-bg: #173A34; --c-fg: #6FD6A6; }
+[data-theme="dark"] .disciplines-card--lilac { --c-bg: #2B2550; --c-fg: #C7B8FF; }
+[data-theme="dark"] .disciplines-card--rose  { --c-bg: #3D2230; --c-fg: #FFA5BE; }
+[data-theme="dark"] .disciplines-card--teal  { --c-bg: #143A3E; --c-fg: #7FDADF; }
+[data-theme="dark"] .disciplines-card--slate { --c-bg: #232F45; --c-fg: #B8C4E6; }
+[data-theme="dark"] .disciplines-card--sand  { --c-bg: #3A3220; --c-fg: #E8CF94; }
 
-.disciplines-card-icon {
-  font-size: 1.6rem;
-  line-height: 1;
-}
-
-.disciplines-card-arabic {
-  font-size: 1.15rem;
-  color: #1a6fa8;
-}
-
-.disciplines-card-name {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: #0d1b2a;
-  margin: 0;
-}
-
+.disciplines-card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.disciplines-card-icon { font-size: 1.6rem; line-height: 1; display: inline-flex; }
+.disciplines-card-arabic { font-size: 1.15rem; }
+.disciplines-card-name { font-size: 1.1rem; font-weight: 700; margin: 0; }
 .disciplines-card-desc {
-  font-size: 0.85rem;
-  line-height: 1.6;
-  color: #5c7186;
-  margin: 0;
-  flex-grow: 1;
+  font-size: 0.85rem; line-height: 1.55; margin: 0; flex-grow: 1; opacity: 0.85;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
 }
-
 .disciplines-card-count {
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: #1a6fa8;
-  background: #dcedf9;
-  padding: 3px 10px;
-  border-radius: 999px;
-  align-self: flex-start;
-  margin-top: 4px;
+  align-self: flex-start; margin-top: 4px; padding: 4px 10px; border-radius: 999px;
+  font-size: 0.72rem; font-weight: 700; background: rgba(255, 255, 255, 0.6);
 }
+[data-theme="dark"] .disciplines-card-count { background: rgba(0, 0, 0, 0.25); }
 
-[data-theme="dark"] .disciplines-card {
-  background: #0f2c40;
-  border-color: rgba(255, 255, 255, 0.06);
-}
-
-[data-theme="dark"] .disciplines-card:hover {
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
-}
-
-[data-theme="dark"] .disciplines-card-arabic {
-  color: #85ccff;
-}
-
-[data-theme="dark"] .disciplines-card-name {
-  color: #f2e8d3;
-}
-
-[data-theme="dark"] .disciplines-card-desc {
-  color: #7d93a6;
-}
-
-[data-theme="dark"] .disciplines-card-count {
-  color: #85ccff;
-  background: rgba(133, 204, 255, 0.12);
-}
+.disciplines-more { font-size: 0.82rem; color: var(--d-text2); text-align: center; margin: 20px 0 0; }
 
 @media (max-width: 600px) {
-  .disciplines-grid {
-    grid-template-columns: 1fr;
-  }
+  .disciplines-grid { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .disciplines-card { transition: none; }
+  .disciplines-card:hover { transform: none; }
 }

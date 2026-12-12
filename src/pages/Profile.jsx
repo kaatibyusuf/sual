@@ -1,70 +1,52 @@
 import ReferralProgress from '../components/ReferralProgress.jsx'
 import React, { useState, useEffect, useRef } from 'react'
 import { supabase } from '../lib/supabase.js'
+import { useStreakActivityDates, computeStreakFromDates } from '../lib/streakActivity.js'
 import './Profile.css'
 import { BadgesSection } from '../components/Badges.jsx'
-import { isPushSupported, getPushPermissionState, subscribeToPush, unsubscribeFromPush } from '../lib/pushNotifications.js'
 import AccountabilityProfileEditor from '../components/AccountabilityProfileEditor.jsx'
 import BiometricLockToggle from '../components/BiometricLockToggle.jsx'
 import { useAccessibility } from '../accessibility/AccessibilityContext.jsx'
-
-function NotificationToggle({ user }) {
-  const [supported, setSupported] = useState(true)
-  const [permission, setPermission] = useState('default')
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState(null)
-
-  useEffect(() => {
-    setSupported(isPushSupported())
-    getPushPermissionState().then(setPermission)
-  }, [])
-
-  const handleToggle = async () => {
-    setLoading(true)
-    setError(null)
-    if (permission === 'granted') {
-      await unsubscribeFromPush(user)
-      setPermission('default')
-    } else {
-      const result = await subscribeToPush(user)
-      if (result.ok) {
-        setPermission('granted')
-      } else {
-        setError(result.error)
-      }
-    }
-    setLoading(false)
-  }
-
-  if (!supported) {
-    return <p className="profile-note">Notifications aren't supported in this browser. On iPhone, make sure Sual is added to your Home Screen first.</p>
-  }
-
-  return (
-    <div className="profile-notif-toggle">
-      <button className="btn btn-primary" onClick={handleToggle} disabled={loading}>
-        {loading ? '…' : permission === 'granted' ? '🔔 Notifications on — tap to turn off' : '🔕 Turn on daily reminders'}
-      </button>
-      {error && <p className="profile-inline-error">{error}</p>}
-    </div>
-  )
-}
+import { copyText } from '../lib/copyText.js'
 
 const LEVELS = [
-  { key: 'beginner',     label: 'Beginner',     arabic: 'مُبْتَدِئ',  color: '#2e7d32' },
-  { key: 'intermediate', label: 'Intermediate', arabic: 'مُتَوَسِّط', color: '#e65100' },
-  { key: 'advanced',     label: 'Advanced',     arabic: 'مُتَقَدِّم', color: '#6a1b9a' },
+  { key: 'beginner',     label: 'Beginner',     arabic: 'مُبْتَدِئ' },
+  { key: 'intermediate', label: 'Intermediate', arabic: 'مُتَوَسِّط' },
+  { key: 'advanced',     label: 'Advanced',     arabic: 'مُتَقَدِّم' },
 ]
 
 const FONT_SIZES = [
-  { key: 'small',  label: 'Small',  sample: 'A' },
-  { key: 'medium', label: 'Medium', sample: 'A' },
-  { key: 'large',  label: 'Large',  sample: 'A' },
-  { key: 'xlarge', label: 'X-Large', sample: 'A' },
+  { key: 'small',  label: 'Small',   px: '0.9rem' },
+  { key: 'medium', label: 'Medium',  px: '1.1rem' },
+  { key: 'large',  label: 'Large',   px: '1.3rem' },
+  { key: 'xlarge', label: 'X-Large', px: '1.5rem' },
 ]
+
+const PATHS = {
+  chev: <path d="M9 6l6 6-6 6" />,
+  back: <path d="M15 6l-6 6 6 6" />,
+  camera: (<><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></>),
+  user: (<><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></>),
+  book: <path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5zM12 6v13" />,
+  coin: (<><circle cx="12" cy="12" r="8.5" /><path d="M12 8v8" /></>),
+  sliders: <path d="M5 7h9M18 7h1M5 17h1M10 17h9M14 4v6M8 14v6" />,
+  people: (<><circle cx="9" cy="12" r="5" /><circle cx="15" cy="12" r="5" /></>),
+  check: <path d="M5 12l4 4 10-10" />,
+  flame: <path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 .3 1.2 1 1.8 2 2 0-3-.5-5 1-8z" />,
+}
+
+function Icon({ name, size = 22 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="pr-icon">
+      {PATHS[name]}
+    </svg>
+  )
+}
 
 export default function Profile({ user, userLevel, setUserLevel, fontSize, setFontSize }) {
   const { announce } = useAccessibility()
+  const [view, setView] = useState('main') // main | account | learning | rewards | preferences | accountability
   const [name, setName] = useState(user?.user_metadata?.full_name || '')
   const [avatarUrl, setAvatarUrl] = useState(null)
   const [newPassword, setNewPassword] = useState('')
@@ -76,10 +58,25 @@ export default function Profile({ user, userLevel, setUserLevel, fontSize, setFo
   const [levelLoading, setLevelLoading] = useState(false)
   const [success, setSuccess] = useState(null)
   const [error, setError] = useState(null)
-  const [activeTab, setActiveTab] = useState('profile')
   const [subscription, setSubscription] = useState(null)
   const [subLoading, setSubLoading] = useState(true)
   const fileRef = useRef()
+
+  // Streak + quiz stats for the Me summary (same sources as the Today page)
+  const { activeDateStrings } = useStreakActivityDates(user)
+  const { streak, activeDates } = computeStreakFromDates(activeDateStrings)
+  const [quizStats, setQuizStats] = useState({ count: 0, accuracy: null })
+  useEffect(() => {
+    if (!user) return
+    let cancelled = false
+    supabase.from('quiz_history').select('percentage').eq('user_id', user.id).then(({ data, error }) => {
+      if (cancelled || error || !data) return
+      const count = data.length
+      const accuracy = count ? Math.round(data.reduce((s, r) => s + (Number(r.percentage) || 0), 0) / count) : null
+      setQuizStats({ count, accuracy })
+    })
+    return () => { cancelled = true }
+  }, [user])
 
   const [username, setUsernameState] = useState(null)
   const [usernameInput, setUsernameInput] = useState('')
@@ -108,6 +105,7 @@ export default function Profile({ user, userLevel, setUserLevel, fontSize, setFo
 
   const flashSuccess = (msg) => { setSuccess(msg); setError(null); announce(msg) }
   const flashError = (msg) => { setError(msg); setSuccess(null); announce(msg) }
+  const go = (v) => { setView(v); setError(null); setSuccess(null); window.scrollTo?.(0, 0) }
 
   const fetchAvatar = async () => {
     if (!user) return
@@ -120,11 +118,7 @@ export default function Profile({ user, userLevel, setUserLevel, fontSize, setFo
 
   const fetchGender = async () => {
     try {
-      const { data } = await supabase
-        .from('profiles')
-        .select('gender')
-        .eq('id', user.id)
-        .maybeSingle()
+      const { data } = await supabase.from('profiles').select('gender').eq('id', user.id).maybeSingle()
       setGenderState(data?.gender || null)
     } catch (err) {
       console.error('Failed to load gender:', err)
@@ -133,11 +127,7 @@ export default function Profile({ user, userLevel, setUserLevel, fontSize, setFo
 
   const fetchUsername = async () => {
     try {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('username')
-        .eq('id', user.id)
-        .maybeSingle()
+      const { data, error } = await supabase.from('profiles').select('username').eq('id', user.id).maybeSingle()
       if (error) throw error
       setUsernameState(data?.username || null)
       setUsernameInput(data?.username || '')
@@ -181,9 +171,9 @@ export default function Profile({ user, userLevel, setUserLevel, fontSize, setFo
     if (opening && !coinHistoryLoaded) fetchCoinHistory()
   }
 
-  const handleCopyCode = () => {
+  const handleCopyCode = async () => {
     if (!merchCode) return
-    navigator.clipboard.writeText(merchCode)
+    if (!(await copyText(merchCode))) return
     setCodeCopied(true)
     setTimeout(() => setCodeCopied(false), 2000)
   }
@@ -212,9 +202,7 @@ export default function Profile({ user, userLevel, setUserLevel, fontSize, setFo
     setError(null)
     setSuccess(null)
     try {
-      const { error } = await supabase
-        .from('profiles')
-        .upsert({ id: user.id, gender: value }, { onConflict: 'id' })
+      const { error } = await supabase.from('profiles').upsert({ id: user.id, gender: value }, { onConflict: 'id' })
       if (error) throw error
       setGenderState(value)
       flashSuccess('Saved.')
@@ -228,11 +216,7 @@ export default function Profile({ user, userLevel, setUserLevel, fontSize, setFo
   const fetchSubscription = async () => {
     setSubLoading(true)
     try {
-      const { data } = await supabase
-        .from('subscriptions')
-        .select('*')
-        .eq('user_id', user.id)
-        .single()
+      const { data } = await supabase.from('subscriptions').select('*').eq('user_id', user.id).single()
       setSubscription(data)
     } catch {
       setSubscription(null)
@@ -321,418 +305,382 @@ export default function Profile({ user, userLevel, setUserLevel, fontSize, setFo
     ? name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)
     : user?.email?.[0]?.toUpperCase() || 'U'
 
+  const fmt = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
   const isPaid = subscription?.status === 'active'
-  const memberSince = new Date(user?.created_at).toLocaleDateString('en-GB', {
-    day: 'numeric', month: 'long', year: 'numeric'
-  })
-  const subStart = subscription?.started_at
-    ? new Date(subscription.started_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
-    : null
-  const subEnd = subscription?.expires_at
-    ? new Date(subscription.expires_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
-    : null
+  const memberSince = fmt(user?.created_at)
+  const subStart = subscription?.started_at ? fmt(subscription.started_at) : null
+  const subEnd = subscription?.expires_at ? fmt(subscription.expires_at) : null
   const daysLeft = subscription?.expires_at
     ? Math.max(0, Math.ceil((new Date(subscription.expires_at) - new Date()) / (1000 * 60 * 60 * 24)))
     : 0
-
   const currentLevelMeta = LEVELS.find(l => l.key === userLevel)
+  const coinPct = Math.min(100, (coinBalance / 5000) * 100)
 
-  return (
-    <div className="page-content profile-page">
-      {/* ── Hero ── */}
-      <div
-        className="profile-hero"
-        data-a11y-label={`${name || user?.email}. ${user?.email}. Member since ${memberSince}.`}
-      >
-        <div className="profile-hero-top">
-          <div className="profile-avatar-wrapper">
-            {avatarUrl ? (
-              <img src={avatarUrl} alt="Profile" className="profile-avatar-img" />
-            ) : (
-              <div className="profile-avatar-initials">{initials}</div>
-            )}
-            {avatarLoading && (
-              <div className="profile-avatar-loading">
-                <div className="profile-spinner" />
-              </div>
-            )}
-          </div>
-          <div className="profile-hero-info">
-            <h1 className="profile-display-name">{name || user?.email}</h1>
-            <p className="profile-email">{user?.email}</p>
-            <p className="profile-member-since">Member since {memberSince}</p>
-          </div>
-        </div>
-        <button
-          className="profile-avatar-btn"
-          onClick={() => fileRef.current.click()}
-          disabled={avatarLoading}
-        >
-          {avatarLoading ? 'Uploading...' : '📷 Change Photo'}
-        </button>
-        <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleAvatarChange} />
-      </div>
+  const messages = (
+    <>
+      {error && <div className="pr-msg pr-msg--err" role="alert">{error}</div>}
+      {success && <div className="pr-msg pr-msg--ok" role="status">{success}</div>}
+    </>
+  )
 
-      {/* ── Quick-glance stat strip ── */}
-      <div className="profile-stat-strip">
-        <div className="profile-stat-chip">
-          <span className="profile-stat-chip-label">Level</span>
-          <span className="profile-stat-chip-value" style={{ color: currentLevelMeta?.color }}>
-            {currentLevelMeta?.label || 'Beginner'}
-          </span>
-        </div>
-        <div className="profile-stat-chip">
-          <span className="profile-stat-chip-label">Coins</span>
-          <span className="profile-stat-chip-value">{coinsLoading ? '—' : coinBalance.toLocaleString()}</span>
-        </div>
-        <div className="profile-stat-chip">
-          <span className="profile-stat-chip-label">Spaces</span>
-          <span className={`profile-stat-chip-value ${isPaid ? 'profile-stat-chip-value--good' : 'profile-stat-chip-value--muted'}`}>
-            {isPaid ? 'Active' : 'Free'}
-          </span>
-        </div>
-      </div>
+  const SubHeader = ({ title }) => (
+    <header className="pr-subhead">
+      <button className="pr-back" onClick={() => go('main')} aria-label="Back to Me">
+        <Icon name="back" />
+      </button>
+      <h1 className="pr-subtitle">{title}</h1>
+    </header>
+  )
 
-      <BadgesSection user={user} />
+  // ── Sub-screens ──
+  if (view === 'account') {
+    return (
+      <div className="page-content profile-page">
+        <SubHeader title="Account" />
+        {messages}
 
-      {/* ── Subscription ── */}
-      <div
-        className={`profile-sub-card ${isPaid ? 'profile-sub-card--active' : 'profile-sub-card--inactive'}`}
-        data-a11y-label={isPaid
-          ? `Spaces Membership: Active. Subscribed ${subStart}. Renews ${subEnd}. ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left.`
-          : 'Spaces Membership: Not subscribed.'}
-      >
-        <div className="profile-sub-top">
-          <div>
-            <p className="profile-sub-label">Spaces Membership</p>
-            <p className="profile-sub-status">{isPaid ? '✅ Active' : '⭕ Inactive'}</p>
-          </div>
-          <div className={`profile-sub-badge ${isPaid ? 'profile-sub-badge--active' : 'profile-sub-badge--inactive'}`}>
-            {isPaid ? 'Subscribed' : 'Not Subscribed'}
-          </div>
-        </div>
+        <section className="pr-card">
+          <label className="pr-label" htmlFor="pr-name">Full name</label>
+          <input id="pr-name" type="text" className="pr-input" value={name}
+            onChange={e => setName(e.target.value)} placeholder="Your full name" />
+          <label className="pr-label" htmlFor="pr-email">Email address</label>
+          <input id="pr-email" type="email" className="pr-input pr-input--off" value={user?.email} disabled />
+          <p className="pr-hint">Email cannot be changed.</p>
+          <button className="pr-btn" onClick={handleUpdateProfile} disabled={loading}>
+            {loading ? 'Saving…' : 'Save changes'}
+          </button>
+        </section>
 
-        <ReferralProgress user={user} />
-
-        {isPaid && !subLoading && (
-          <div className="profile-sub-details">
-            <div className="profile-sub-detail-item">
-              <p className="profile-sub-detail-label">Subscribed On</p>
-              <p className="profile-sub-detail-value">{subStart}</p>
-            </div>
-            <div className="profile-sub-detail-item">
-              <p className="profile-sub-detail-label">Renews On</p>
-              <p className="profile-sub-detail-value">{subEnd}</p>
-            </div>
-            <div className="profile-sub-detail-item">
-              <p className="profile-sub-detail-label">Days Left</p>
-              <p className={`profile-sub-detail-value ${daysLeft <= 5 ? 'profile-sub-detail-value--warn' : 'profile-sub-detail-value--good'}`}>
-                {daysLeft} {daysLeft === 1 ? 'day' : 'days'}
-              </p>
-            </div>
-          </div>
-        )}
-
-        {isPaid && (
-          <div className="profile-sub-bar-wrapper">
-            <div className="profile-sub-bar" style={{ width: Math.min(100, (daysLeft / 30) * 100) + '%' }} />
-          </div>
-        )}
-
-        {!isPaid && (
-          <div className="profile-sub-cta">
-            <p className="profile-sub-cta-text">
-              Join Spaces to access the exclusive community, ask scholars, and learn with serious students.
-            </p>
-            <a href="/spaces" className="profile-sub-cta-btn">Subscribe for ₦2,500/month →</a>
-          </div>
-        )}
-      </div>
-
-      {/* ── Account section: username + gender ── */}
-      <div className="profile-section">
-        <p className="profile-section-title">Account</p>
-
-        <div className="profile-settings-card">
-          <div className="profile-setting-row profile-setting-row--stack">
-            <div className="profile-setting-copy">
-              <p className="profile-setting-label">Username</p>
-              <p className="profile-setting-desc">
-                {username
-                  ? 'Shown on the leaderboard instead of your name.'
-                  : 'Set a username to appear on the leaderboard. 3-20 characters — letters, numbers, underscores only.'}
-              </p>
-            </div>
-            <div className="profile-setting-input-row">
-              <input
-                type="text"
-                className="profile-input"
-                value={usernameInput}
-                onChange={e => setUsernameInput(e.target.value)}
-                placeholder="e.g. student_of_ilm"
-                maxLength={20}
-              />
-              <button
-                className="profile-inline-btn"
-                onClick={handleSetUsername}
-                disabled={usernameLoading || !usernameInput.trim() || usernameInput.trim() === username}
-              >
-                {usernameLoading ? 'Saving…' : 'Save'}
-              </button>
-            </div>
-          </div>
-
-          <div className="profile-setting-divider" />
-
-          <div className="profile-setting-row profile-setting-row--stack">
-            <div className="profile-setting-copy">
-              <p className="profile-setting-label">Gender</p>
-              <p className="profile-setting-desc">
-                Required for Accountability Partners in Spaces — pairing only ever matches the same gender.
-              </p>
-            </div>
-            <div className="profile-choice-row">
-              {['male', 'female'].map(g => {
-                const active = gender === g
-                return (
-                  <button
-                    key={g}
-                    className={`profile-choice-btn ${active ? 'profile-choice-btn--active' : ''}`}
-                    onClick={() => handleSetGender(g)}
-                    disabled={genderLoading || active}
-                    data-a11y-label={`${g}${active ? ', currently selected' : ''}`}
-                  >
-                    {active ? '✓ ' : ''}{g.charAt(0).toUpperCase() + g.slice(1)}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Learning section ── */}
-      <div className="profile-section">
-        <p className="profile-section-title">Learning</p>
-        <div className="profile-settings-card">
-          <div className="profile-setting-row profile-setting-row--stack">
-            <div className="profile-setting-copy">
-              <p className="profile-setting-label">Level</p>
-              <p className="profile-setting-desc">
-                Switch anytime, including back down. Quiz performance still unlocks higher levels the normal way.
-              </p>
-            </div>
-            <div className="profile-level-row">
-              {LEVELS.map(lv => {
-                const active = userLevel === lv.key
-                return (
-                  <button
-                    key={lv.key}
-                    className={`profile-level-btn ${active ? 'profile-level-btn--active' : ''}`}
-                    onClick={() => handleChangeLevel(lv.key)}
-                    disabled={levelLoading || active}
-                    data-a11y-label={`${lv.label}${active ? ', currently selected' : ''}`}
-                    style={active ? { borderColor: lv.color, color: lv.color } : {}}
-                  >
-                    <span>{active ? '✓ ' : ''}{lv.label}</span>
-                    <span className="profile-level-arabic arabic">{lv.arabic}</span>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Rewards section: coins ── */}
-      <div className="profile-section">
-        <p className="profile-section-title">Rewards</p>
-        <div className="profile-settings-card">
-          <p className="profile-setting-desc" style={{ marginBottom: 16 }}>
-            Earned automatically — 1 coin per quiz question. Reach 5,000 to unlock a merchandise
-            redemption code, no shipping needed, just send us the code.
+        <section className="pr-card">
+          <p className="pr-card-title">Username</p>
+          <p className="pr-desc">
+            {username
+              ? 'Shown on the leaderboard instead of your name.'
+              : 'Set a username to appear on the leaderboard. 3-20 characters: letters, numbers, underscores only.'}
           </p>
-
-          <div className="profile-coin-row">
-            <span className="profile-coin-value">{coinsLoading ? '—' : coinBalance.toLocaleString()}</span>
-            <span className="profile-coin-max">/ 5,000 coins</span>
+          <div className="pr-inline">
+            <input type="text" className="pr-input" value={usernameInput}
+              onChange={e => setUsernameInput(e.target.value)} placeholder="e.g. student_of_ilm"
+              maxLength={20} aria-label="Username" />
+            <button className="pr-btn pr-btn--sm" onClick={handleSetUsername}
+              disabled={usernameLoading || !usernameInput.trim() || usernameInput.trim() === username}>
+              {usernameLoading ? 'Saving…' : 'Save'}
+            </button>
           </div>
+        </section>
 
-          <div className="profile-coin-track">
-            <div
-              className={`profile-coin-fill ${merchCode ? 'profile-coin-fill--done' : ''}`}
-              style={{ width: `${Math.min(100, (coinBalance / 5000) * 100)}%` }}
-            />
+        <section className="pr-card">
+          <p className="pr-card-title">Gender</p>
+          <p className="pr-desc">
+            Required for Accountability Partners in Spaces. Pairing only ever matches the same gender.
+          </p>
+          <div className="pr-choices">
+            {['male', 'female'].map(g => {
+              const active = gender === g
+              return (
+                <button key={g}
+                  className={`pr-choice${active ? ' pr-choice--on' : ''}`}
+                  onClick={() => handleSetGender(g)}
+                  disabled={genderLoading || active}
+                  data-a11y-label={`${g}${active ? ', currently selected' : ''}`}>
+                  {active && <Icon name="check" size={16} />} {g.charAt(0).toUpperCase() + g.slice(1)}
+                </button>
+              )
+            })}
           </div>
+        </section>
+
+        <section className="pr-card">
+          <p className="pr-card-title">Change password</p>
+          <label className="pr-label" htmlFor="pr-pw1">New password</label>
+          <input id="pr-pw1" type="password" className="pr-input" value={newPassword}
+            onChange={e => setNewPassword(e.target.value)} placeholder="At least 6 characters" />
+          <label className="pr-label" htmlFor="pr-pw2">Confirm new password</label>
+          <input id="pr-pw2" type="password" className="pr-input" value={confirmPassword}
+            onChange={e => setConfirmPassword(e.target.value)} placeholder="Repeat new password" />
+          <div className="pr-rules">
+            <p className={`pr-rule${newPassword.length >= 6 ? ' pr-rule--ok' : ''}`}>
+              {newPassword.length >= 6 ? '✓' : '○'} At least 6 characters
+            </p>
+            <p className={`pr-rule${newPassword && newPassword === confirmPassword ? ' pr-rule--ok' : ''}`}>
+              {newPassword && newPassword === confirmPassword ? '✓' : '○'} Passwords match
+            </p>
+          </div>
+          <button className="pr-btn" onClick={handleChangePassword} disabled={loading}>
+            {loading ? 'Updating…' : 'Update password'}
+          </button>
+        </section>
+      </div>
+    )
+  }
+
+  if (view === 'learning') {
+    return (
+      <div className="page-content profile-page">
+        <SubHeader title="Learning level" />
+        {messages}
+        <section className="pr-card">
+          <p className="pr-desc">
+            Switch anytime, including back down. Quiz performance still unlocks higher levels the normal way.
+          </p>
+          <div className="pr-levels">
+            {LEVELS.map(lv => {
+              const active = userLevel === lv.key
+              return (
+                <button key={lv.key}
+                  className={`pr-level${active ? ' pr-level--on' : ''}`}
+                  onClick={() => handleChangeLevel(lv.key)}
+                  disabled={levelLoading || active}
+                  data-a11y-label={`${lv.label}${active ? ', currently selected' : ''}`}>
+                  <span className="pr-level-name">{lv.label}</span>
+                  <span className="pr-level-ar arabic" lang="ar">{lv.arabic}</span>
+                  {active && <span className="pr-level-tick"><Icon name="check" size={14} /></span>}
+                </button>
+              )
+            })}
+          </div>
+        </section>
+      </div>
+    )
+  }
+
+  if (view === 'rewards') {
+    return (
+      <div className="page-content profile-page">
+        <SubHeader title="Coins and rewards" />
+        <section className="pr-card">
+          <p className="pr-desc">
+            Earned automatically: 1 coin per quiz question. Reach 5,000 to unlock a merchandise
+            redemption code. No shipping needed, just send us the code.
+          </p>
+          <div className="pr-coin-row">
+            <span className="pr-coin-big">{coinsLoading ? '—' : coinBalance.toLocaleString()}</span>
+            <span className="pr-hint">/ 5,000 coins</span>
+          </div>
+          <div className="pr-track"><div className={`pr-track-fill${merchCode ? ' pr-track-fill--done' : ''}`} style={{ width: `${coinPct}%` }} /></div>
 
           {merchCode ? (
-            <div className="profile-merch-code">
-              <span className="profile-merch-code-text">{merchCode}</span>
-              <button className="profile-inline-btn profile-inline-btn--outline" onClick={handleCopyCode}>
-                {codeCopied ? '✓ Copied' : 'Copy code'}
+            <div className="pr-code">
+              <span className="pr-code-text">{merchCode}</span>
+              <button className="pr-btn pr-btn--sm pr-btn--outline" onClick={handleCopyCode}>
+                {codeCopied ? 'Copied' : 'Copy code'}
               </button>
             </div>
           ) : !coinsLoading && (
-            <p className="profile-note">{(5000 - coinBalance).toLocaleString()} coins to go.</p>
+            <p className="pr-hint">{(5000 - coinBalance).toLocaleString()} coins to go.</p>
           )}
 
           {coinBalance > 0 && (
-            <div className="profile-coin-history-wrap">
-              <button className="profile-text-link" onClick={toggleCoinHistory}>
+            <>
+              <button className="pr-link" onClick={toggleCoinHistory}>
                 {showCoinHistory ? 'Hide history' : 'View history'}
               </button>
-
               {showCoinHistory && (
-                <div className="profile-coin-history-list">
+                <div className="pr-history">
                   {coinHistoryLoading ? (
-                    <p className="profile-note">Loading…</p>
+                    <p className="pr-hint">Loading…</p>
                   ) : coinHistory.length === 0 ? (
-                    <p className="profile-note">No history yet.</p>
+                    <p className="pr-hint">No history yet.</p>
                   ) : (
                     coinHistory.map(row => (
-                      <div key={row.id} className="profile-coin-history-row">
-                        <span className="profile-coin-history-label">
+                      <div key={row.id} className="pr-history-row">
+                        <span>
                           {row.discipline
                             ? `${row.discipline.charAt(0).toUpperCase() + row.discipline.slice(1)} quiz`
                             : 'Quiz attempt'}
-                          <span className="profile-coin-history-date">
+                          <span className="pr-history-date">
                             {new Date(row.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
                           </span>
                         </span>
-                        <span className="profile-coin-history-amount">+{row.amount}</span>
+                        <strong className="pr-history-amt">+{row.amount}</strong>
                       </div>
                     ))
                   )}
                 </div>
               )}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* ── Preferences section: security + display ── */}
-      <div className="profile-section">
-        <p className="profile-section-title">Preferences</p>
-        <div className="profile-settings-card">
-          <div className="profile-setting-row profile-setting-row--stack">
-            <p className="profile-setting-label">Security</p>
-            <BiometricLockToggle user={user} />
-          </div>
-
-          {typeof fontSize !== 'undefined' && setFontSize && (
-            <>
-              <div className="profile-setting-divider" />
-              <div className="profile-setting-row profile-setting-row--stack">
-                <div className="profile-setting-copy">
-                  <p className="profile-setting-label">Text Size</p>
-                  <p className="profile-setting-desc">Adjusts text size across the whole app.</p>
-                </div>
-                <div className="profile-fontsize-row">
-                  {FONT_SIZES.map(fs => {
-                    const active = fontSize === fs.key
-                    return (
-                      <button
-                        key={fs.key}
-                        className={`profile-fontsize-btn ${active ? 'profile-fontsize-btn--active' : ''}`}
-                        onClick={() => setFontSize(fs.key)}
-                        disabled={active}
-                        data-a11y-label={`${fs.label} text size${active ? ', currently selected' : ''}`}
-                      >
-                        <span
-                          className="profile-fontsize-sample"
-                          style={{ fontSize: fs.key === 'small' ? '0.9rem' : fs.key === 'medium' ? '1.1rem' : fs.key === 'large' ? '1.3rem' : '1.5rem' }}
-                        >
-                          {active ? '✓ ' : ''}{fs.sample}
-                        </span>
-                        <span className="profile-fontsize-label">{fs.label}</span>
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
             </>
           )}
+        </section>
+      </div>
+    )
+  }
+
+  if (view === 'preferences') {
+    return (
+      <div className="page-content profile-page">
+        <SubHeader title="Preferences" />
+        <section className="pr-card">
+          <p className="pr-card-title">Security</p>
+          <BiometricLockToggle user={user} />
+        </section>
+
+        {typeof fontSize !== 'undefined' && setFontSize && (
+          <section className="pr-card">
+            <p className="pr-card-title">Text size</p>
+            <p className="pr-desc">Adjusts text size across the whole app.</p>
+            <div className="pr-sizes">
+              {FONT_SIZES.map(fs => {
+                const active = fontSize === fs.key
+                return (
+                  <button key={fs.key}
+                    className={`pr-size${active ? ' pr-size--on' : ''}`}
+                    onClick={() => setFontSize(fs.key)}
+                    disabled={active}
+                    data-a11y-label={`${fs.label} text size${active ? ', currently selected' : ''}`}>
+                    <span className="pr-size-a" style={{ fontSize: fs.px }}>A</span>
+                    <span className="pr-size-l">{fs.label}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </section>
+        )}
+      </div>
+    )
+  }
+
+  if (view === 'accountability') {
+    return (
+      <div className="page-content profile-page">
+        <SubHeader title="Accountability partner" />
+        <AccountabilityProfileEditor user={user} />
+      </div>
+    )
+  }
+
+  // ── Main ──
+  const rows = [
+    { v: 'account', icon: 'user', tone: 'sky', label: 'Account', sub: 'Name, username, gender, password' },
+    { v: 'learning', icon: 'book', tone: 'mint', label: 'Learning level', sub: currentLevelMeta?.label || 'Beginner' },
+    { v: 'rewards', icon: 'coin', tone: 'amber', label: 'Coins and rewards', sub: coinsLoading ? 'Loading…' : `${coinBalance.toLocaleString()} coins` },
+    { v: 'accountability', icon: 'people', tone: 'sky', label: 'Accountability partner', sub: 'Your Spaces pairing profile' },
+    { v: 'preferences', icon: 'sliders', tone: 'mint', label: 'Preferences', sub: 'Security and text size' },
+  ]
+
+  return (
+    <div className="page-content profile-page">
+      <header
+        className="pr-hero"
+        data-a11y-label={`${name || user?.email}. ${user?.email}. Member since ${memberSince}.`}
+      >
+        <div className="pr-avatar-wrap">
+          {avatarUrl
+            ? <img src={avatarUrl} alt="Profile" className="pr-avatar" />
+            : <div className="pr-avatar pr-avatar--init">{initials}</div>}
+          {avatarLoading && <div className="pr-avatar-load"><div className="pr-spin" /></div>}
+          <button className="pr-cam" onClick={() => fileRef.current.click()} disabled={avatarLoading} aria-label="Change photo">
+            <Icon name="camera" size={16} />
+          </button>
+          <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleAvatarChange} />
+        </div>
+        <div className="pr-hero-text">
+          <h1 className="pr-name">{name || user?.email}</h1>
+          <div className="pr-chips">
+            <span className="pr-chip pr-chip--amber">{currentLevelMeta?.label || 'Beginner'}</span>
+            {isPaid && <span className="pr-chip pr-chip--sky">Spaces member</span>}
+          </div>
+        </div>
+      </header>
+
+      {messages}
+
+      <section className="pr-streak" aria-label="Streak">
+        <div className="pr-streak-top">
+          <span className={`pr-streak-icon${streak > 0 ? '' : ' pr-streak-icon--off'}`}><Icon name="flame" size={24} /></span>
+          <div className="pr-streak-text">
+            <p className="pr-streak-title">{streak > 0 ? `${streak} day streak` : 'No streak yet'}</p>
+            <p className="pr-streak-sub">{streak > 0 ? 'Finish a task today to keep it.' : 'Finish a task today to start one.'}</p>
+          </div>
+        </div>
+        <div className="pr-week">
+          {(() => {
+            const today = new Date()
+            const start = new Date(today); start.setDate(today.getDate() - today.getDay())
+            return ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((l, i) => {
+              const d = new Date(start); d.setDate(start.getDate() + i)
+              const on = activeDates.has(d.toDateString())
+              return (
+                <div key={i} className="pr-day">
+                  <span className={`pr-day-dot${on ? ' pr-day-dot--on' : ''}`} aria-label={`${d.toDateString()}${on ? ', active' : ''}`}>{on ? '✓' : ''}</span>
+                  <span className="pr-day-l">{l}</span>
+                </div>
+              )
+            })
+          })()}
+        </div>
+      </section>
+
+      <div className="pr-stats">
+        <div className="pr-stat">
+          <span className="pr-stat-v">{quizStats.count}</span>
+          <span className="pr-stat-l">Quizzes</span>
+        </div>
+        <div className="pr-stat">
+          <span className="pr-stat-v">{quizStats.accuracy === null ? '—' : `${quizStats.accuracy}%`}</span>
+          <span className="pr-stat-l">Accuracy</span>
+        </div>
+        <div className="pr-stat">
+          <span className="pr-stat-v">{coinsLoading ? '—' : coinBalance.toLocaleString()}</span>
+          <span className="pr-stat-l">Coins</span>
         </div>
       </div>
 
-      {/* ── Edit Profile / Change Password ── */}
-      <div className="profile-tabs">
-        {['profile', 'password'].map(tab => (
-          <button
-            key={tab}
-            className={`profile-tab ${activeTab === tab ? 'profile-tab--active' : ''}`}
-            onClick={() => { setActiveTab(tab); setError(null); setSuccess(null) }}
-          >
-            {tab === 'profile' ? 'Edit Profile' : 'Change Password'}
+      <BadgesSection user={user} />
+
+      <section
+        className={`pr-card pr-sub${isPaid ? ' pr-sub--on' : ''}`}
+        data-a11y-label={isPaid
+          ? `Spaces Membership: Active. Subscribed ${subStart}. Renews ${subEnd}. ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left.`
+          : 'Spaces Membership: Not subscribed.'}
+      >
+        <div className="pr-sub-top">
+          <div>
+            <p className="pr-eyebrow">Spaces membership</p>
+            <p className="pr-card-title">{isPaid ? 'Active' : 'Not subscribed'}</p>
+          </div>
+          <span className={`pr-pill ${isPaid ? 'pr-pill--ok' : 'pr-pill--off'}`}>{isPaid ? 'Subscribed' : 'Free'}</span>
+        </div>
+
+        <ReferralProgress user={user} />
+
+        {isPaid && !subLoading && (
+          <>
+            <div className="pr-sub-grid">
+              <div><p className="pr-eyebrow">Subscribed</p><p className="pr-sub-v">{subStart}</p></div>
+              <div><p className="pr-eyebrow">Renews</p><p className="pr-sub-v">{subEnd}</p></div>
+              <div>
+                <p className="pr-eyebrow">Days left</p>
+                <p className={`pr-sub-v ${daysLeft <= 5 ? 'pr-sub-v--warn' : 'pr-sub-v--ok'}`}>
+                  {daysLeft} {daysLeft === 1 ? 'day' : 'days'}
+                </p>
+              </div>
+            </div>
+            <div className="pr-track"><div className="pr-track-fill" style={{ width: Math.min(100, (daysLeft / 30) * 100) + '%' }} /></div>
+          </>
+        )}
+
+        {!isPaid && (
+          <>
+            <p className="pr-desc">
+              Join Spaces to access the exclusive community, ask scholars, and learn with serious students.
+            </p>
+            <a href="/spaces" className="pr-btn pr-btn--link">Subscribe for ₦2,500/month</a>
+          </>
+        )}
+      </section>
+
+      <nav className="pr-list" aria-label="Settings">
+        {rows.map(r => (
+          <button key={r.v} className="pr-row" onClick={() => go(r.v)}>
+            <span className={`pr-tile pr-tile--${r.tone}`}><Icon name={r.icon} size={20} /></span>
+            <span className="pr-row-text">
+              <span className="pr-row-title">{r.label}</span>
+              <span className="pr-row-sub">{r.sub}</span>
+            </span>
+            <span className="pr-muted"><Icon name="chev" size={20} /></span>
           </button>
         ))}
-      </div>
-
-      {error && <div className="profile-error"><span>⚠️</span><p>{error}</p></div>}
-      {success && <div className="profile-success"><span>✅</span><p>{success}</p></div>}
-
-      {activeTab === 'profile' && (
-        <div className="profile-form card">
-          <h3 className="profile-form-title">Personal Information</h3>
-          <div className="profile-field">
-            <label className="profile-label">Full Name</label>
-            <input
-              type="text"
-              className="profile-input"
-              value={name}
-              onChange={e => setName(e.target.value)}
-              placeholder="Your full name"
-            />
-          </div>
-          <div className="profile-field">
-            <label className="profile-label">Email Address</label>
-            <input type="email" className="profile-input profile-input--disabled" value={user?.email} disabled />
-            <p className="profile-field-note">Email cannot be changed.</p>
-          </div>
-          <button className="profile-save-btn" onClick={handleUpdateProfile} disabled={loading}>
-            {loading ? 'Saving...' : 'Save Changes'}
-          </button>
-        </div>
-      )}
-
-      {activeTab === 'password' && (
-        <div className="profile-form card">
-          <h3 className="profile-form-title">Change Password</h3>
-          <div className="profile-field">
-            <label className="profile-label">New Password</label>
-            <input
-              type="password"
-              className="profile-input"
-              value={newPassword}
-              onChange={e => setNewPassword(e.target.value)}
-              placeholder="At least 6 characters"
-            />
-          </div>
-          <div className="profile-field">
-            <label className="profile-label">Confirm New Password</label>
-            <input
-              type="password"
-              className="profile-input"
-              value={confirmPassword}
-              onChange={e => setConfirmPassword(e.target.value)}
-              placeholder="Repeat new password"
-            />
-          </div>
-          <div className="profile-password-rules">
-            <p className={`profile-rule ${newPassword.length >= 6 ? 'profile-rule--met' : ''}`}>
-              {newPassword.length >= 6 ? '✓' : '○'} At least 6 characters
-            </p>
-            <p className={`profile-rule ${newPassword && newPassword === confirmPassword ? 'profile-rule--met' : ''}`}>
-              {newPassword && newPassword === confirmPassword ? '✓' : '○'} Passwords match
-            </p>
-          </div>
-          <button className="profile-save-btn" onClick={handleChangePassword} disabled={loading}>
-            {loading ? 'Updating...' : 'Update Password'}
-          </button>
-        </div>
-      )}
-
-      <AccountabilityProfileEditor user={user} />
+      </nav>
     </div>
   )
 }

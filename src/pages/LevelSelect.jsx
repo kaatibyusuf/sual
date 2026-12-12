@@ -39,9 +39,7 @@ const LEVELS = [
     label: 'Beginner',
     arabic: 'مُبْتَدِئ',
     icon: 'beginner',
-    color: '#2e7d32',
-    bg: 'rgba(46,125,50,0.08)',
-    border: 'rgba(46,125,50,0.25)',
+    tone: 'mint',
     rtl: false,
     description: 'New to the Islamic sciences? Start here with the essentials of Fiqh, Seerah, and Arabic.',
     includesTitle: 'What you will study:',
@@ -59,9 +57,7 @@ const LEVELS = [
     label: 'Intermediate',
     arabic: 'مُتَوَسِّط',
     icon: 'intermediate',
-    color: '#e65100',
-    bg: 'rgba(230,81,0,0.08)',
-    border: 'rgba(230,81,0,0.25)',
+    tone: 'amber',
     rtl: true,
     description: 'لمن أتمّ الأساسيات ويريد التعمّق في أقوال العلماء والنصوص الكلاسيكية.',
     includesTitle: 'ما ستدرسه:',
@@ -79,9 +75,7 @@ const LEVELS = [
     label: 'Advanced',
     arabic: 'مُتَقَدِّم',
     icon: 'advanced',
-    color: '#6a1b9a',
-    bg: 'rgba(106,27,154,0.08)',
-    border: 'rgba(106,27,154,0.25)',
+    tone: 'lilac',
     rtl: true,
     description: 'أنت طالب علم جاد تتعامل مع النصوص الكلاسيكية، ومناهج العلماء، والتحليل العميق للعلوم الإسلامية.',
     includesTitle: 'ما ستدرسه:',
@@ -95,10 +89,6 @@ const LEVELS = [
     cta: '← ابدأ كمتقدم',
   },
 ]
-
-// Saved locally in public/images/level-select/ — no longer hotlinked
-// to Unsplash's CDN.
-const LEVEL_SELECT_BG = '/images/level-select/bg.jpg'
 
 // Turns the RPC's { failing: [{ discipline, attempts, average }] }
 // array into a readable sentence fragment for the error banner, e.g.
@@ -131,9 +121,33 @@ function describeNetworkFailure(err) {
   return 'Could not reach the server. Please check your connection and try again.'
 }
 
+const GOALS = [
+  { min: 5, name: 'Light', sub: 'A few minutes, every day' },
+  { min: 10, name: 'Steady', sub: 'Enough to build a real habit' },
+  { min: 20, name: 'Serious', sub: 'Lessons plus daily review' },
+  { min: 30, name: 'Intensive', sub: 'For dedicated students' },
+]
+const GOAL_KEY = 'sual-daily-goal'
+
+function readGoal() {
+  try {
+    const v = Number(localStorage.getItem(GOAL_KEY))
+    return GOALS.some(g => g.min === v) ? v : 10
+  } catch { return 10 }
+}
+
 export default function LevelSelect({ user, onLevelSelected }) {
   const [saving, setSaving] = useState(null)
   const [error, setError] = useState(null)
+  // Step 1 asks for a daily time goal (kept on this device), step 2 is the
+  // level choice, which is the step that actually completes onboarding.
+  const [step, setStep] = useState('goal')
+  const [goal, setGoal] = useState(readGoal)
+
+  const confirmGoal = () => {
+    try { localStorage.setItem(GOAL_KEY, String(goal)) } catch { /* private mode: goal just isn't remembered */ }
+    setStep('level')
+  }
 
   // FIX: this used to upsert user_levels directly from the client
   // with whatever level was clicked — no server-side check of the
@@ -165,28 +179,57 @@ export default function LevelSelect({ user, onLevelSelected }) {
     }
   }
 
+  if (step === 'goal') {
+    return (
+      <div className="level-select-page">
+        <div className="level-select-inner level-select-inner--narrow">
+          <div className="ls-topbar">
+            <div className="ls-steps" aria-hidden="true">
+              <span className="ls-step ls-step--on" /><span className="ls-step" />
+            </div>
+            <span className="ls-count">1 of 2</span>
+          </div>
+          <h1 className="level-select-title">How much time can you give each day?</h1>
+          <p className="level-select-subtitle">Small and steady beats big and rare. You can change this any time.</p>
+          <div className="ls-goals" role="radiogroup" aria-label="Daily time goal">
+            {GOALS.map(g => {
+              const on = goal === g.min
+              return (
+                <button
+                  key={g.min}
+                  role="radio"
+                  aria-checked={on}
+                  className={`ls-goal${on ? ' ls-goal--on' : ''}`}
+                  onClick={() => setGoal(g.min)}
+                  data-a11y-label={`${g.name}, ${g.min} minutes a day. ${g.sub}.${on ? ' Selected.' : ''}`}
+                >
+                  <span className="ls-goal-num"><b>{g.min}</b><i>min</i></span>
+                  <span className="ls-goal-text"><span className="ls-goal-name">{g.name}</span><span className="ls-goal-sub">{g.sub}</span></span>
+                  <span className="ls-goal-radio">{on && <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10" /></svg>}</span>
+                </button>
+              )
+            })}
+          </div>
+          <button className="ls-continue" onClick={confirmGoal}>Continue</button>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="level-select-page">
-      {/* Real photo background (crescent moon over mountain) replacing
-          the old giant faint "سُؤَال" text watermark. Gradient overlay
-          plus text-shadow on the header text below — learned from
-          Home's hero that either alone isn't reliable across a photo
-          with variable brightness; using both together this time
-          instead of re-tuning one repeatedly. */}
-      <div
-        className="level-select-bg"
-        style={{
-          backgroundImage: `linear-gradient(rgba(6,47,74,0.72), rgba(9,69,112,0.68)), url(${LEVEL_SELECT_BG})`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-        }}
-        aria-hidden="true"
-      />
-
       <div className="level-select-inner">
+        <div className="ls-topbar">
+          <button className="ls-back" onClick={() => setStep('goal')} aria-label="Back" disabled={!!saving}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+          </button>
+          <div className="ls-steps" aria-hidden="true">
+            <span className="ls-step ls-step--on" /><span className="ls-step ls-step--on" />
+          </div>
+          <span className="ls-count">2 of 2</span>
+        </div>
         <div className="level-select-header">
-          <div className="level-select-logo arabic">سُؤَال</div>
-          <h1 className="level-select-title">Choose Your Level</h1>
+          <h1 className="level-select-title">Choose your level</h1>
           <p className="level-select-subtitle">
             اِخْتَرْ مُسْتَوَاكَ — Select the level that best describes where you are in your journey of Islamic knowledge.
             You can advance to higher levels as you progress. Tapping a level saves it immediately.
@@ -194,7 +237,7 @@ export default function LevelSelect({ user, onLevelSelected }) {
         </div>
 
         {error && (
-          <div className="level-select-error">⚠️ {error}</div>
+          <div className="level-select-error" role="alert">{error}</div>
         )}
 
         <div className="level-select-cards">
@@ -204,17 +247,12 @@ export default function LevelSelect({ user, onLevelSelected }) {
             return (
               <button
                 key={level.key}
-                className={`level-card ${isSaving ? 'level-card--selected' : ''} ${level.rtl ? 'level-card--rtl' : ''}`}
+                className={`level-card level-card--${level.tone} ${isSaving ? 'level-card--selected' : ''} ${level.rtl ? 'level-card--rtl' : ''}`}
                 onClick={() => choose(level.key)}
                 disabled={!!saving}
                 dir={level.rtl ? 'rtl' : 'ltr'}
                 data-a11y-label={`${spokenName}. ${level.description} ${level.requirementLabel} ${level.requirement}`}
-                style={{
-                  '--level-color': level.color,
-                  '--level-bg': level.bg,
-                  '--level-border': level.border,
-                  opacity: saving && !isSaving ? 0.5 : 1,
-                }}
+                style={{ opacity: saving && !isSaving ? 0.5 : 1 }}
               >
                 <div className="level-card-top">
                   <span className="level-card-icon">{ICONS[level.icon]}</span>
@@ -235,18 +273,18 @@ export default function LevelSelect({ user, onLevelSelected }) {
                   <p className={`level-card-includes-title ${level.rtl ? 'arabic' : ''}`}>{level.includesTitle}</p>
                   {level.includes.map((item, i) => (
                     <div key={i} className="level-card-include-item">
-                      <span className="level-card-include-dot" style={{ background: level.color }} />
+                      <span className="level-card-include-dot" />
                       <span className={level.rtl ? 'arabic' : ''}>{item}</span>
                     </div>
                   ))}
                 </div>
 
-                <div className="level-card-req" style={{ borderColor: level.border, background: level.bg }}>
+                <div className="level-card-req">
                   <span className={`level-card-req-label ${level.rtl ? 'arabic' : ''}`}>{level.requirementLabel}</span>
                   <span className={`level-card-req-text ${level.rtl ? 'arabic' : ''}`}>{level.requirement}</span>
                 </div>
 
-                <div className={`level-card-cta ${level.rtl ? 'arabic' : ''}`} style={{ color: level.color }}>
+                <div className={`level-card-cta ${level.rtl ? 'arabic' : ''}`}>
                   {isSaving ? (level.rtl ? '...جارٍ الحفظ' : 'Saving...') : level.cta}
                 </div>
               </button>

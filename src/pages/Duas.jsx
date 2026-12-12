@@ -3,12 +3,36 @@ import { supabase } from '../lib/supabase.js'
 import { DUAS } from '../data/duas.js'
 import { MORNING_ADHKAR, EVENING_ADHKAR, RUQYAH, GENERAL_ADHKAR } from '../data/adhkar.js'
 import './Duas.css'
+import { copyText } from '../lib/copyText.js'
+
+const TAB_ICONS = {
+  morning: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M6 17a6 6 0 0 1 12 0M3 20h18M12 7v3M5.6 10.6l1.4 1.4M18.4 10.6 17 12" />
+    </svg>
+  ),
+  evening: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />
+    </svg>
+  ),
+  ruqyah: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" />
+    </svg>
+  ),
+  duas: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 21c-3-2.5-8-6-8-11a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 5-5 8.5-8 11z" />
+    </svg>
+  ),
+}
 
 const TABS = [
-  { key: 'morning', label: 'Morning Adhkar', arabic: 'أَذْكَار الصَّبَاح', icon: '🌅' },
-  { key: 'evening', label: 'Evening Adhkar', arabic: 'أَذْكَار المَسَاء', icon: '🌙' },
-  { key: 'ruqyah', label: 'Ruqyah', arabic: 'الرُّقْيَة', icon: '🛡️' },
-  { key: 'duas', label: 'Duas', arabic: 'الأَدْعِيَة', icon: '🤲' },
+  { key: 'morning', label: 'Morning Adhkar', arabic: 'أَذْكَار الصَّبَاح' },
+  { key: 'evening', label: 'Evening Adhkar', arabic: 'أَذْكَار المَسَاء' },
+  { key: 'ruqyah', label: 'Ruqyah', arabic: 'الرُّقْيَة' },
+  { key: 'duas', label: 'Duas', arabic: 'الأَدْعِيَة' },
 ]
 
 const DUA_CATEGORIES = [
@@ -31,14 +55,10 @@ const DUA_CATEGORIES = [
   { key: 'daily', label: 'Daily Life' },
 ]
 
-const GRADE_COLORS = {
-  Sahih: { bg: '#e8f5e9', color: '#2e7d32', border: '#a5d6a7' },
-  Hasan: { bg: '#e3f2fd', color: '#1565c0', border: '#90caf9' },
-  Quran: { bg: '#fff8e1', color: '#e65100', border: '#ffcc02' },
-}
+const GRADE_CLASSES = { Sahih: 'dua-grade--sahih', Hasan: 'dua-grade--hasan', Quran: 'dua-grade--quran' }
 
-function gradeStyle(grade) {
-  return GRADE_COLORS[grade] || GRADE_COLORS['Hasan']
+function gradeClass(grade) {
+  return GRADE_CLASSES[grade] || GRADE_CLASSES.Hasan
 }
 
 function todayDateStr() {
@@ -47,11 +67,10 @@ function todayDateStr() {
 
 // ─── Morning / Evening Card ───────────────────────────────────────────────────
 function AdhkarCard({ item, onClick }) {
-  const gs = gradeStyle(item.grade)
   return (
     <button className="dua-card card" onClick={() => onClick(item)}>
       <div className="dua-card-top">
-        <span className="dua-grade-badge" style={{ background: gs.bg, color: gs.color, border: `1px solid ${gs.border}` }}>
+        <span className={`dua-grade-badge ${gradeClass(item.grade)}`}>
           {item.grade}
         </span>
         {item.count && (
@@ -73,11 +92,10 @@ function AdhkarCard({ item, onClick }) {
 
 // ─── Ruqyah Card ─────────────────────────────────────────────────────────────
 function RuqyahCard({ item, onClick }) {
-  const gs = gradeStyle(item.grade)
   return (
     <button className="dua-card card ruqyah-card" onClick={() => onClick(item)}>
       <div className="dua-card-top">
-        <span className="dua-grade-badge" style={{ background: gs.bg, color: gs.color, border: `1px solid ${gs.border}` }}>
+        <span className={`dua-grade-badge ${gradeClass(item.grade)}`}>
           {item.grade}
         </span>
       </div>
@@ -85,7 +103,7 @@ function RuqyahCard({ item, onClick }) {
       <p className="dua-card-arabic-title arabic">{item.arabicTitle}</p>
       <p className="dua-card-arabic arabic">{item.arabic.length > 80 ? item.arabic.slice(0, 80) + '…' : item.arabic}</p>
       {item.condition && (
-        <p className="ruqyah-condition-preview">🎯 {item.condition}</p>
+        <p className="ruqyah-condition-preview">{item.condition}</p>
       )}
       <div className="dua-card-footer">
         <span className="dua-card-read">Read →</span>
@@ -97,10 +115,9 @@ function RuqyahCard({ item, onClick }) {
 // ─── Detail view (single-item browse, unchanged) ──────────────────────────────
 function DetailView({ item, type, onBack }) {
   const [copied, setCopied] = useState(false)
-  const gs = gradeStyle(item.grade)
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(item.arabic)
+  const handleCopy = async () => {
+    if (!(await copyText(item.arabic))) return
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }
@@ -112,15 +129,15 @@ function DetailView({ item, type, onBack }) {
       <div className="dua-detail">
         <div className="dua-detail-header card">
           <div className="dua-detail-meta">
-            <span className="dua-grade-badge" style={{ background: gs.bg, color: gs.color, border: `1px solid ${gs.border}` }}>
+            <span className={`dua-grade-badge ${gradeClass(item.grade)}`}>
               {item.grade}
             </span>
             {item.count && <span className="adhkar-count-badge">×{item.count}</span>}
-            {item.condition && <span className="ruqyah-condition-badge">🎯 {item.condition}</span>}
+            {item.condition && <span className="ruqyah-condition-badge">{item.condition}</span>}
           </div>
           <h1 className="dua-detail-title">{item.title}</h1>
           <p className="dua-detail-arabic-title arabic">{item.arabicTitle}</p>
-          {item.when && <p className="dua-detail-when">⏰ {item.when}</p>}
+          {item.when && <p className="dua-detail-when">{item.when}</p>}
         </div>
 
         <div className="dua-detail-arabic-card card">
@@ -147,27 +164,27 @@ function DetailView({ item, type, onBack }) {
 
         {item.how_to_use && (
           <div className="dua-detail-section card ruqyah-method-card">
-            <h2 className="dua-section-title">📋 How to Perform</h2>
+            <h2 className="dua-section-title">How to Perform</h2>
             <p className="dua-context-text">{item.how_to_use}</p>
           </div>
         )}
 
         {item.virtue && (
           <div className="dua-detail-section card dua-context-card">
-            <h2 className="dua-section-title">✨ Virtue and Benefit</h2>
+            <h2 className="dua-section-title">Virtue and Benefit</h2>
             <p className="dua-context-text">{item.virtue}</p>
           </div>
         )}
 
         {item.context && (
           <div className="dua-detail-section card dua-context-card">
-            <h2 className="dua-section-title">📖 Context and Virtue</h2>
+            <h2 className="dua-section-title">Context and Virtue</h2>
             <p className="dua-context-text">{item.context}</p>
           </div>
         )}
 
         <div className="dua-detail-section card">
-          <h2 className="dua-section-title">📚 Source</h2>
+          <h2 className="dua-section-title">Source</h2>
           <p className="dua-source-text">{item.source}</p>
         </div>
       </div>
@@ -306,7 +323,6 @@ function AdhkarSession({ user, items, category, label, initialProgress, onExit }
     )
   }
 
-  const gs = gradeStyle(item.grade)
   const percent = Math.round((index / items.length) * 100)
 
   return (
@@ -324,7 +340,7 @@ function AdhkarSession({ user, items, category, label, initialProgress, onExit }
 
       <div className="adhkar-session-card card">
         <div className="dua-card-top">
-          <span className="dua-grade-badge" style={{ background: gs.bg, color: gs.color, border: `1px solid ${gs.border}` }}>
+          <span className={`dua-grade-badge ${gradeClass(item.grade)}`}>
             {item.grade}
           </span>
         </div>
@@ -340,7 +356,7 @@ function AdhkarSession({ user, items, category, label, initialProgress, onExit }
         <p className="dua-translation-text">{item.translation}</p>
 
         {item.virtue && (
-          <p className="adhkar-session-virtue">✨ {item.virtue}</p>
+          <p className="adhkar-session-virtue">{item.virtue}</p>
         )}
 
         {targetReps > 1 && (
@@ -479,7 +495,7 @@ export default function Duas({ user }) {
             className={`adhkar-tab ${activeTab === t.key ? 'adhkar-tab--active' : ''}`}
             onClick={() => setActiveTab(t.key)}
           >
-            <span className="adhkar-tab-icon">{t.icon}</span>
+            <span className={`adhkar-tab-icon adhkar-tab-icon--${t.key}`}>{TAB_ICONS[t.key]}</span>
             <span className="adhkar-tab-label">{t.label}</span>
             <span className="adhkar-tab-arabic arabic">{t.arabic}</span>
           </button>
@@ -499,7 +515,7 @@ export default function Duas({ user }) {
           />
 
           <div className="adhkar-section-intro card">
-            <h2 className="adhkar-intro-title">🌅 Morning Adhkar</h2>
+            <h2 className="adhkar-intro-title">Morning Adhkar</h2>
             <p className="adhkar-intro-text">Said after Fajr prayer until sunrise. The morning adhkar are a shield, a provision, and a connection to Allah that sets the tone for the entire day. The Prophet ﷺ was consistent in their recitation.</p>
             <p className="adhkar-intro-text">Begin with the opening dua, work through Ayat Al-Kursi, the three Quls, and the protective adhkar. End with As-Salah Alan-Nabi.</p>
           </div>
@@ -525,7 +541,7 @@ export default function Duas({ user }) {
           />
 
           <div className="adhkar-section-intro card">
-            <h2 className="adhkar-intro-title">🌙 Evening Adhkar</h2>
+            <h2 className="adhkar-intro-title">Evening Adhkar</h2>
             <p className="adhkar-intro-text">Said after Asr prayer until Maghrib. The evening adhkar close the day with gratitude, seek forgiveness for the day's shortcomings, and wrap the night with divine protection.</p>
             <p className="adhkar-intro-text">Mirror the morning adhkar in structure — beginning with the opening dua and ending with As-Salah Alan-Nabi. Do not skip Sayyid Al-Istighfar.</p>
           </div>
@@ -542,7 +558,7 @@ export default function Duas({ user }) {
       {activeTab === 'ruqyah' && (
         <div>
           <div className="adhkar-section-intro card ruqyah-intro-card">
-            <h2 className="adhkar-intro-title">🛡️ Ar-Ruqyah Ash-Shar'iyyah</h2>
+            <h2 className="adhkar-intro-title">Ar-Ruqyah Ash-Shar'iyyah</h2>
             <p className="adhkar-intro-text">Ruqyah is the recitation of Quran and authentic supplications over a person for healing and protection. It was practiced by the Prophet ﷺ, the Companions, and has been transmitted through every generation of scholars.</p>
             <div className="ruqyah-warning">
               <strong>Important:</strong> Ruqyah must be performed with complete sincerity and tawakkul in Allah alone. It is not magic and does not work automatically — it is a means, and Allah is the Healer. Avoid any ruqyah that involves unknown words, writing, amulets, or calling upon anyone other than Allah.
@@ -562,7 +578,7 @@ export default function Duas({ user }) {
       {activeTab === 'duas' && (
         <div>
           <div className="adhkar-section-intro card">
-            <h2 className="adhkar-intro-title">🤲 Duas &amp; General Adhkar</h2>
+            <h2 className="adhkar-intro-title">Duas &amp; General Adhkar</h2>
             <p className="adhkar-intro-text">Authenticated supplications from the Quran and Sunnah for every situation of life — from prayer to travel, from distress to gratitude.</p>
           </div>
 
@@ -607,18 +623,17 @@ export default function Duas({ user }) {
             ) : (
               <div className="duas-grid">
                 {filteredDuas.map(d => {
-                  const gs = gradeStyle(d.grade)
                   return (
                     <button key={d.id} className="dua-card card" onClick={() => handleSelect(d, 'dua')}>
                       <div className="dua-card-top">
-                        <span className="dua-grade-badge" style={{ background: gs.bg, color: gs.color, border: `1px solid ${gs.border}` }}>
+                        <span className={`dua-grade-badge ${gradeClass(d.grade)}`}>
                           {d.grade}
                         </span>
                       </div>
                       <h3 className="dua-card-title">{d.title}</h3>
                       <p className="dua-card-arabic-title arabic">{d.arabicTitle}</p>
                       <p className="dua-card-arabic arabic">{d.arabic.length > 80 ? d.arabic.slice(0, 80) + '…' : d.arabic}</p>
-                      <p className="dua-card-when">⏰ {d.when}</p>
+                      <p className="dua-card-when">{d.when}</p>
                       <div className="dua-card-footer">
                         <span className="dua-card-read">Read Dua →</span>
                       </div>

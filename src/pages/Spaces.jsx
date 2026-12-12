@@ -182,6 +182,11 @@ const HUB_ITEMS = [
   { key: 'examportal',     label: 'Weekly Tests',    icon: 'weeklyTests',    color: '#094570', desc: 'Graded automatically, one per track per week' },
 ]
 
+const HUB_TONES = {
+  community: 'sky', majlis: 'amber', arabiyyah: 'teal', hadeeth: 'mint',
+  accountability: 'mint', circles: 'lilac', tafseer: 'rose', examportal: 'slate',
+}
+
 const CLASS_SCHEDULE = [
   { classId: 'arabiyyah', title: 'Arabiyyah Class', arabic: 'فَصْلُ العَرَبِيَّة', icon: 'arabiyyah', day: 0, hour: 21, minute: 0 },
   { classId: 'hadeeth',   title: 'Hadeeth Class',   arabic: 'فَصْلُ الحَدِيث',    icon: 'hadeeth', day: 6, hour: 21, minute: 0 },
@@ -474,6 +479,7 @@ export default function Spaces({ user }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const [subscription,   setSubscription]   = useState(null)
   const [subLoading,     setSubLoading]     = useState(true)
+  const [refLoading,     setRefLoading]     = useState(true)
   const [confirmingPayment, setConfirmingPayment] = useState(false)
   const [posts,          setPosts]          = useState([])
   const [postsLoading,   setPostsLoading]   = useState(false)
@@ -623,16 +629,24 @@ export default function Spaces({ user }) {
   }, [user])
 
   const checkReferralAccess = useCallback(async () => {
-    if (!user) return
-    const { data } = await supabase
-      .from('referral_free_access')
-      .select('expires_at')
-      .eq('user_id', user.id)
-      .gt('expires_at', new Date().toISOString())
-      .order('expires_at', { ascending: false })
-      .limit(1)
-      .maybeSingle()
-    setHasReferralAccess(!!data)
+    if (!user) { setRefLoading(false); return }
+    try {
+      const { data } = await supabase
+        .from('referral_free_access')
+        .select('expires_at')
+        .eq('user_id', user.id)
+        .gt('expires_at', new Date().toISOString())
+        .order('expires_at', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+      setHasReferralAccess(!!data)
+    } catch {
+      setHasReferralAccess(false)
+    } finally {
+      // Until this resolves, a member with referral access would briefly
+      // be shown the paywall (the flicker), so the page waits on it too.
+      setRefLoading(false)
+    }
   }, [user])
 
   // Same source Quiz/Home/Journey already read from — used here only
@@ -1578,7 +1592,7 @@ export default function Spaces({ user }) {
             onClick={() => setActiveTab(item.key)}
             data-a11y-label={`${item.label}. ${item.desc}`}
           >
-            <span className="spaces-hub-avatar" style={{ background: item.color }} aria-hidden="true">
+            <span className={`spaces-hub-avatar spaces-hub-avatar--${HUB_TONES[item.key] || 'sky'}`} aria-hidden="true">
               {ICONS[item.icon]}
             </span>
             <span className="spaces-hub-text">
@@ -1660,7 +1674,7 @@ export default function Spaces({ user }) {
                 <p className="spaces-pair-name">
                   {myPair.full_name || 'A member'}
                   {myPair.gender && (
-                    <span style={{ marginLeft: 8, fontSize: '0.78rem', fontWeight: 600, color: '#6a8090', textTransform: 'capitalize' }}>
+                    <span style={{ marginLeft: 8, fontSize: '0.78rem', fontWeight: 600, color: 'var(--sp-text2)', textTransform: 'capitalize' }}>
                       {myPair.gender === 'male' ? '♂' : '♀'} {myPair.gender}
                     </span>
                   )}
@@ -1669,7 +1683,7 @@ export default function Spaces({ user }) {
               </div>
             </div>
             <p className="spaces-pair-since">Paired since {formatDate(myPair.paired_at)}</p>
-            <button className="btn btn-ghost" onClick={unpair} disabled={unpairing} style={{ marginTop: 10, color: '#c0392b' }}>
+            <button className="btn btn-ghost" onClick={unpair} disabled={unpairing} style={{ marginTop: 10, color: 'var(--sp-bad)' }}>
               {unpairing ? 'Unpairing…' : 'Unpair'}
             </button>
           </div>
@@ -1724,7 +1738,7 @@ export default function Spaces({ user }) {
           {lastPair && (
             <div
               className="spaces-section-intro card"
-              style={{ borderLeftColor: '#8a9ab0', marginBottom: 16 }}
+              style={{ borderLeftColor: 'var(--sp-text2)', marginBottom: 16 }}
               data-a11y-label={`Previously paired with ${lastPair.full_name || 'a member'}${lastPair.gender ? `, ${lastPair.gender}` : ''}. ${
                 lastPair.end_reason === 'subscription_lapsed' ? 'Ended because their subscription lapsed.'
                 : lastPair.end_reason === 'gender_policy' ? 'Ended for a policy correction.'
@@ -1766,7 +1780,7 @@ export default function Spaces({ user }) {
           <p className="spaces-pair-name">
             {m.full_name || 'A member'}
             {m.gender && (
-              <span style={{ marginLeft: 8, fontSize: '0.78rem', fontWeight: 600, color: '#6a8090', textTransform: 'capitalize' }}>
+              <span style={{ marginLeft: 8, fontSize: '0.78rem', fontWeight: 600, color: 'var(--sp-text2)', textTransform: 'capitalize' }}>
                 {m.gender === 'male' ? '♂' : '♀'} {m.gender}
               </span>
             )}
@@ -1776,7 +1790,7 @@ export default function Spaces({ user }) {
       </div>
 
       {(m.accountability_about || m.accountability_focus || m.accountability_interests || m.accountability_hobbies) && (
-        <div style={{ background: '#f7fafc', borderRadius: 10, padding: '12px 14px', margin: '10px 0', fontSize: '0.85rem', color: '#3a4a5a' }}>
+        <div style={{ background: 'var(--sp-surface2)', borderRadius: 10, padding: '12px 14px', margin: '10px 0', fontSize: '0.85rem', color: 'var(--sp-text)' }}>
           {m.accountability_about && <p style={{ marginBottom: 6 }}>{m.accountability_about}</p>}
           {m.accountability_focus && <p style={{ marginBottom: 4 }}><strong>Focus:</strong> {m.accountability_focus}</p>}
           {m.accountability_interests && <p style={{ marginBottom: 4 }}><strong>Interests:</strong> {m.accountability_interests}</p>}
@@ -1804,7 +1818,7 @@ export default function Spaces({ user }) {
           Post what you're looking for in a partner, or browse others' requests directly.
         </p>
         {myMatchRequest ? (
-          <button className="btn btn-ghost" onClick={withdrawMatchRequest} style={{ color: '#c0392b' }}>
+          <button className="btn btn-ghost" onClick={withdrawMatchRequest} style={{ color: 'var(--sp-bad)' }}>
             Withdraw My Request
           </button>
         ) : (
@@ -1901,7 +1915,7 @@ export default function Spaces({ user }) {
                       <p className="spaces-pair-name">
                         {r.full_name || 'A member'}
                         {r.gender && (
-                          <span style={{ marginLeft: 8, fontSize: '0.78rem', fontWeight: 600, color: '#6a8090', textTransform: 'capitalize' }}>
+                          <span style={{ marginLeft: 8, fontSize: '0.78rem', fontWeight: 600, color: 'var(--sp-text2)', textTransform: 'capitalize' }}>
                             {r.gender === 'male' ? '♂' : '♀'} {r.gender} pair
                           </span>
                         )}
@@ -1922,7 +1936,7 @@ export default function Spaces({ user }) {
                       <p className="spaces-pair-name">
                         {r.full_name || 'A member'}
                         {r.gender && (
-                          <span style={{ marginLeft: 8, fontSize: '0.78rem', fontWeight: 600, color: '#6a8090', textTransform: 'capitalize' }}>
+                          <span style={{ marginLeft: 8, fontSize: '0.78rem', fontWeight: 600, color: 'var(--sp-text2)', textTransform: 'capitalize' }}>
                             {r.gender === 'male' ? '♂' : '♀'} {r.gender}
                           </span>
                         )}
@@ -2062,7 +2076,7 @@ export default function Spaces({ user }) {
       <h4 className="spaces-class-section-title">{lesson.title}</h4>
       {lesson.arabic_text && <p className="spaces-tafseer-arabic arabic-lg">{lesson.arabic_text}</p>}
       {lesson.transliteration && (
-        <p style={{ fontStyle: 'italic', color: '#6a8090', fontSize: '0.9rem', marginTop: 8 }}>
+        <p style={{ fontStyle: 'italic', color: 'var(--sp-text2)', fontSize: '0.9rem', marginTop: 8 }}>
           {lesson.transliteration}
         </p>
       )}
@@ -2092,7 +2106,7 @@ export default function Spaces({ user }) {
         <p className="spaces-tafseer-ref">{entry.surah_name} · {entry.surah_num}:{entry.ayah_num}</p>
         <p className="spaces-tafseer-arabic arabic-lg">{entry.arabic_text}</p>
         {entry.transliteration && (
-          <p style={{ fontStyle: 'italic', color: '#6a8090', fontSize: '0.9rem', marginTop: 8 }}>
+          <p style={{ fontStyle: 'italic', color: 'var(--sp-text2)', fontSize: '0.9rem', marginTop: 8 }}>
             {entry.transliteration}
           </p>
         )}
@@ -2216,7 +2230,7 @@ export default function Spaces({ user }) {
             {tafseerArchiveLoading ? (
               <p>Loading…</p>
             ) : tafseerArchive.length === 0 ? (
-              <p style={{ color: '#8a9ab0', fontSize: '0.85rem' }}>No past entries yet.</p>
+              <p style={{ color: 'var(--sp-text2)', fontSize: '0.85rem' }}>No past entries yet.</p>
             ) : selectedArchiveTafseer ? (
               <>
                 <button className="btn btn-ghost" style={{ marginBottom: 12 }} onClick={() => setSelectedArchiveTafseer(null)}>← Back to list</button>
@@ -2252,15 +2266,15 @@ export default function Spaces({ user }) {
         <div className="spaces-class-section card">
           <button className="btn btn-ghost" style={{ marginBottom: 12 }} onClick={() => { setActiveMajlisPost(null); setMajlisReplies([]) }}>← Back to Majlis</button>
           {activeMajlisPost.pinned && <span className="spaces-cat-badge" style={{ marginBottom: 10 }}><TabIcon name="pin" /> Pinned</span>}
-          <h3 style={{ color: '#094570', marginBottom: 6 }}>{activeMajlisPost.title}</h3>
-          <p style={{ fontSize: '0.78rem', color: '#8a9ab0', marginBottom: 16 }}>{formatDate(activeMajlisPost.created_at)}</p>
+          <h3 style={{ color: 'var(--sp-text)', marginBottom: 6 }}>{activeMajlisPost.title}</h3>
+          <p style={{ fontSize: '0.78rem', color: 'var(--sp-text2)', marginBottom: 16 }}>{formatDate(activeMajlisPost.created_at)}</p>
           <p style={{ whiteSpace: 'pre-wrap', marginBottom: 24 }}>{activeMajlisPost.body}</p>
 
           <h4 style={{ fontSize: '0.95rem', marginBottom: 12 }}>Questions &amp; Discussion ({majlisReplies.length})</h4>
 
           <div className="spaces-chat-thread">
             {majlisReplies.length === 0 ? (
-              <p style={{ color: '#8a9ab0', fontSize: '0.85rem' }}>No questions yet. Ask below if anything's unclear.</p>
+              <p style={{ color: 'var(--sp-text2)', fontSize: '0.85rem' }}>No questions yet. Ask below if anything's unclear.</p>
             ) : majlisReplies.map(r => {
               const isOwn = r.user_id === user.id
               const bubbleClass = r.is_admin_reply
@@ -2417,8 +2431,8 @@ export default function Spaces({ user }) {
     if (weeklyPhase === 'active' || weeklyPhase === 'grading') {
       return (
         <div className="spaces-class-section card">
-          <h3 style={{ color: '#094570', marginBottom: 6 }}>{weeklySelectedTest.title}</h3>
-          <p style={{ fontSize: '0.85rem', color: '#8a9ab0', marginBottom: 20 }}>
+          <h3 style={{ color: 'var(--sp-text)', marginBottom: 6 }}>{weeklySelectedTest.title}</h3>
+          <p style={{ fontSize: '0.85rem', color: 'var(--sp-text2)', marginBottom: 20 }}>
             {weeklyQuestions.length} questions — answer all before submitting
           </p>
 
@@ -2427,7 +2441,7 @@ export default function Spaces({ user }) {
           {weeklyQuestions.map((q, idx) => (
             <div key={q.id} className="quiz-question-card card" style={{ marginBottom: 16 }}>
               <p className="quiz-question-text">
-                {idx + 1}. {q.question} {q.question_type === 'theory' && <span style={{ fontSize: '0.75rem', color: '#8a9ab0' }}>(Theory)</span>}
+                {idx + 1}. {q.question} {q.question_type === 'theory' && <span style={{ fontSize: '0.75rem', color: 'var(--sp-text2)' }}>(Theory)</span>}
               </p>
               {q.question_type === 'mcq' ? (
                 <div className="quiz-options">
@@ -2512,7 +2526,7 @@ export default function Spaces({ user }) {
     )
   }
 
-  if (subLoading) {
+  if (subLoading || refLoading) {
     return (
       <div className="page-content spaces-page">
         <div className="spaces-loading">
@@ -2559,8 +2573,8 @@ export default function Spaces({ user }) {
             <div key={i} className={`spaces-reply card ${r.is_scholar_answer ? 'spaces-reply--scholar' : ''}`}>
               {!r.is_scholar_answer && <BadgeStrip earnedIds={r.author_badge_ids || []} />}
               <div className="spaces-reply-header">
-                <div className="spaces-reply-avatar" style={{ background: r.is_scholar_answer ? '#094570' : '#e8f0f8' }}>
-                  <span style={{ color: r.is_scholar_answer ? '#ffffff' : '#094570' }}>
+                <div className="spaces-reply-avatar" style={{ background: r.is_scholar_answer ? '#094570' : 'var(--sp-surface2)' }}>
+                  <span style={{ color: r.is_scholar_answer ? '#ffffff' : 'var(--sp-text)' }}>
                     {r.is_scholar_answer ? <TabIcon name="award" /> : getInitials(r.user_id)}
                   </span>
                 </div>
@@ -2601,7 +2615,7 @@ export default function Spaces({ user }) {
         <h1 className="page-title">Spaces</h1>
         <p className="page-subtitle">فَضَاءَات — A community for serious students of Islamic knowledge</p>
         {memberCount !== null && (
-          <p style={{ fontSize: '0.85rem', color: '#6a8090', marginTop: -8, marginBottom: 16 }}>
+          <p style={{ fontSize: '0.85rem', color: 'var(--sp-text2)', marginTop: -8, marginBottom: 16 }}>
             <TabIcon name="people" /> {memberCount.toLocaleString()} members
           </p>
         )}
@@ -2797,7 +2811,7 @@ export default function Spaces({ user }) {
         <div className="spaces-tafseer-card card">
           <p className="spaces-tafseer-arabic arabic-lg">{h.arabic_text}</p>
           {h.transliteration && (
-            <p style={{ fontStyle: 'italic', color: '#6a8090', fontSize: '0.9rem', marginTop: 8 }}>
+            <p style={{ fontStyle: 'italic', color: 'var(--sp-text2)', fontSize: '0.9rem', marginTop: 8 }}>
               {h.transliteration}
             </p>
           )}
@@ -2906,7 +2920,7 @@ export default function Spaces({ user }) {
         <div className="spaces-tafseer-card card">
           <p className="spaces-tafseer-arabic arabic-lg">{h.arabic_text}</p>
           {h.transliteration && (
-            <p style={{ fontStyle: 'italic', color: '#6a8090', fontSize: '0.9rem', marginTop: 8 }}>
+            <p style={{ fontStyle: 'italic', color: 'var(--sp-text2)', fontSize: '0.9rem', marginTop: 8 }}>
               {h.transliteration}
             </p>
           )}
@@ -3015,7 +3029,7 @@ export default function Spaces({ user }) {
         <div className="spaces-tafseer-card card">
           <p className="spaces-tafseer-arabic arabic-lg">{h.arabic_text}</p>
           {h.transliteration && (
-            <p style={{ fontStyle: 'italic', color: '#6a8090', fontSize: '0.9rem', marginTop: 8 }}>
+            <p style={{ fontStyle: 'italic', color: 'var(--sp-text2)', fontSize: '0.9rem', marginTop: 8 }}>
               {h.transliteration}
             </p>
           )}
@@ -3158,7 +3172,7 @@ export default function Spaces({ user }) {
                     {classLessonArchiveLoading ? (
                       <p>Loading…</p>
                     ) : classLessonArchive.length === 0 ? (
-                      <p style={{ color: '#8a9ab0', fontSize: '0.85rem' }}>No past lessons yet for this level.</p>
+                      <p style={{ color: 'var(--sp-text2)', fontSize: '0.85rem' }}>No past lessons yet for this level.</p>
                     ) : selectedArchiveLesson ? (
                       <>
                         <button className="btn btn-ghost" style={{ marginBottom: 12 }} onClick={() => setSelectedArchiveLesson(null)}>← Back to list</button>
@@ -3206,7 +3220,7 @@ export default function Spaces({ user }) {
             <h1 className="page-title">Spaces</h1>
             <p className="page-subtitle">فَضَاءَات — Community for serious students</p>
             {memberCount !== null && (
-              <p style={{ fontSize: '0.85rem', color: '#6a8090', marginTop: 4 }}>
+              <p className="spaces-hub-members">
                 <TabIcon name="people" /> {memberCount.toLocaleString()} members
               </p>
             )}
@@ -3261,7 +3275,7 @@ export default function Spaces({ user }) {
                   {showWelcomePrompt ? "You're in — introduce yourself" : 'New Post'}
                 </h3>
                 {showWelcomePrompt && (
-                  <p style={{ fontSize: '0.88rem', color: '#6a8090', marginBottom: 14 }}>
+                  <p style={{ fontSize: '0.88rem', color: 'var(--sp-text2)', marginBottom: 14 }}>
                     Your subscription is active. Before anything else, say salaam to the community and share what you're here to learn.
                   </p>
                 )}
@@ -3315,8 +3329,7 @@ export default function Spaces({ user }) {
                 className={`spaces-cat-btn ${category === c.key ? 'spaces-cat-btn--active' : ''}`}
                 onClick={() => setCategory(c.key)}
               >
-                <span className="spaces-cat-dot" style={{ background: c.color }} />
-                <TabIcon name={c.icon} /> {c.label}
+                {c.label}
               </button>
             ))}
           </div>
@@ -3374,3 +3387,4 @@ export default function Spaces({ user }) {
     </div>
   )
 }
+

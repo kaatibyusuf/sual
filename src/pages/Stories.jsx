@@ -3,10 +3,6 @@ import { STORIES } from '../data/stories.js'
 import { supabase } from '../lib/supabase.js'
 import './Stories.css'
 
-// Saved locally in public/images/stories/ — no longer hotlinked to
-// Unsplash's CDN.
-const STORIES_BG = '/images/stories/stories-bg.jpg'
-
 // Filter buttons correspond directly to a story's `era` field.
 const FILTERS = [
   { key: 'all', label: 'All' },
@@ -193,15 +189,6 @@ export default function Stories({ user }) {
     const p = progressMap[s.id]
     return (
       <div className="page-content stories-page">
-        <div
-          className="stories-bg"
-          style={{
-            backgroundImage: `linear-gradient(rgba(6,47,74,0.55), rgba(9,69,112,0.5)), url(${STORIES_BG})`,
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-          }}
-          aria-hidden="true"
-        />
 
         {user && (
           <div className="story-reading-bar" aria-hidden="true">
@@ -238,7 +225,7 @@ export default function Stories({ user }) {
 
           {/* Full Story */}
           <div className="story-detail-body card">
-            <h2 className="story-section-title">📜 Biography</h2>
+            <h2 className="story-section-title">Biography</h2>
             {s.story.split('\n\n').map((para, i) => (
               // Each paragraph carries its own label so a reader can
               // tap through the biography one paragraph at a time,
@@ -256,7 +243,7 @@ export default function Stories({ user }) {
 
           {/* Lessons */}
           <div className="story-detail-lessons card">
-            <h2 className="story-section-title">💡 Lessons</h2>
+            <h2 className="story-section-title">Lessons</h2>
             <ul className="story-lessons-list">
               {s.lessons.map((lesson, i) => (
                 <li key={i} className="story-lesson-item" data-a11y-label={`Lesson ${i + 1}: ${lesson}`}>
@@ -269,7 +256,7 @@ export default function Stories({ user }) {
 
           {/* Sources */}
           <div className="story-detail-sources card">
-            <h2 className="story-section-title">📚 Primary Sources</h2>
+            <h2 className="story-section-title">Primary Sources</h2>
             <div
               className="story-sources-list"
               data-a11y-label={`Primary sources: ${s.sources.join(', ')}.`}
@@ -286,15 +273,6 @@ export default function Stories({ user }) {
 
   return (
     <div className="page-content stories-page">
-      <div
-        className="stories-bg"
-        style={{
-          backgroundImage: `linear-gradient(rgba(6,47,74,0.55), rgba(9,69,112,0.5)), url(${STORIES_BG})`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-        }}
-        aria-hidden="true"
-      />
 
       <h1 className="page-title">Stories of the Salaf</h1>
       <p className="page-subtitle">The lives of the Prophets, the Companions, and their Successors</p>

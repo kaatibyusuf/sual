@@ -1,0 +1,29 @@
+.ref-card {
+  --rf-surface: #FFFFFF; --rf-surface2: #E6F2FC; --rf-border: #D3E6F4; --rf-text: #0A2E47; --rf-text2: #3F6C8C;
+  --rf-navy: #094570; --rf-on-navy: #FFFFFF; --rf-soft: #E1F1FD; --rf-ok: #1B7A55; --rf-ok-bg: #DDF5EA;
+  background: var(--rf-surface); border: 1px solid var(--rf-border); border-radius: 24px; padding: 20px; margin-bottom: 16px;
+}
+[data-theme="dark"] .ref-card {
+  --rf-surface: #16253F; --rf-surface2: #0B1426; --rf-border: #27395B; --rf-text: #EEF2FF; --rf-text2: #B8C4E6;
+  --rf-navy: #85CCFF; --rf-on-navy: #0A2E47; --rf-soft: #1E3A5F; --rf-ok: #6FD6A6; --rf-ok-bg: #173A34;
+}
+.ref-congrats { background: var(--rf-ok-bg); color: var(--rf-ok); border-radius: 18px; padding: 14px 16px; margin-bottom: 16px; }
+.ref-congrats-title { font-weight: 700; margin: 0 0 4px; }
+.ref-congrats-text { font-size: 0.88rem; margin: 0 0 8px; }
+.ref-congrats-btn { background: none; border: none; color: inherit; font-weight: 700; font-size: 0.85rem; cursor: pointer; text-decoration: underline; padding: 0; font-family: inherit; }
+.ref-title { font-size: 1.05rem; font-weight: 700; color: var(--rf-text); margin: 0 0 6px; }
+.ref-sub { font-size: 0.88rem; line-height: 1.5; color: var(--rf-text2); margin: 0 0 14px; }
+.ref-bar { height: 10px; background: var(--rf-soft); border-radius: 999px; overflow: hidden; margin-bottom: 10px; }
+.ref-bar-fill { height: 100%; background: var(--rf-navy); border-radius: 999px; transition: width 0.4s ease; }
+.ref-count { font-size: 0.85rem; font-weight: 700; color: var(--rf-text); margin: 0 0 16px; }
+.ref-link-row { display: flex; gap: 8px; }
+.ref-link-input {
+  flex: 1; min-width: 0; padding: 11px 14px; border-radius: 14px; border: 1px solid var(--rf-border);
+  background: var(--rf-surface2); color: var(--rf-text2); font-size: 0.82rem; font-family: inherit; outline: none;
+}
+.ref-copy-btn {
+  background: var(--rf-navy); color: var(--rf-on-navy); border: none; border-radius: 14px; padding: 0 18px;
+  min-height: 42px; font-weight: 700; font-size: 0.84rem; cursor: pointer; font-family: inherit;
+}
+.ref-copy-btn--done { background: var(--rf-ok); color: var(--rf-ok-bg); }
+.ref-copy-btn:focus-visible, .ref-link-input:focus-visible, .ref-congrats-btn:focus-visible { outline: 2px solid var(--rf-navy); outline-offset: 2px; }

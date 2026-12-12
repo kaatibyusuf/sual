@@ -261,7 +261,6 @@ export default function Calendar() {
                 style={event ? { '--event-color': event.color } : {}}
               >
                 <span className="cal-cell-day">{day}</span>
-                {event && <span className="cal-cell-icon">{event.icon}</span>}
                 {event && <div className="cal-cell-dot" style={{ background: event.color }} />}
               </button>
             )
@@ -279,7 +278,7 @@ export default function Calendar() {
             <span>Islamic Event</span>
           </div>
           <div className="cal-legend-item">
-            <div className="cal-legend-dot" style={{ background: '#1a6fa8' }} />
+            <div className="cal-legend-dot cal-legend-dot--bid" />
             <span>Ayyam al-Bid</span>
           </div>
           <div className="cal-legend-item">
@@ -303,7 +302,7 @@ export default function Calendar() {
           {selectedEvent ? (
             <div
               className="cal-detail-event"
-              style={{ borderLeft: `4px solid ${selectedEvent.color}` }}
+              style={{ '--event-color': selectedEvent.color }}
             >
               <span className="cal-detail-event-icon">{selectedEvent.icon}</span>
               <div>
@@ -327,7 +326,7 @@ export default function Calendar() {
               <div
                 key={i}
                 className="cal-event-item"
-                style={{ borderLeft: `4px solid ${ev.color}` }}
+                style={{ '--event-color': ev.color }}
                 onClick={() => setSelectedDay(ev.day)}
               >
                 <div className="cal-event-item-icon">{ev.icon}</div>

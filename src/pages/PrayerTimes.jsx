@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { getPrayerStatus, minutesTo12h, calcIslamicMidnightMinutes, fetchAladhanTimings } from '../lib/prayerTimes.js'
+import { toHijriString } from '../lib/hijri.js'
 import './PrayerTimes.css'
 
 // Icons matching the reference concept -- cloud (Fajr), a compact
@@ -125,6 +126,25 @@ const SUNRISE_FORBIDDEN_MINUTES = 15
 const ZENITH_FORBIDDEN_MINUTES = 10
 const SUNSET_FORBIDDEN_MINUTES = 15
 
+// Qibla: initial great-circle bearing from the user's coordinates to
+// the Kaaba, in degrees clockwise from true north.
+const KAABA = { lat: 21.4225, lng: 39.8262 }
+function qiblaBearing(lat, lng) {
+  const rad = d => (d * Math.PI) / 180
+  const dL = rad(KAABA.lng - lng)
+  const y = Math.sin(dL) * Math.cos(rad(KAABA.lat))
+  const x = Math.cos(rad(lat)) * Math.sin(rad(KAABA.lat)) - Math.sin(rad(lat)) * Math.cos(rad(KAABA.lat)) * Math.cos(dL)
+  return Math.round(((Math.atan2(y, x) * 180) / Math.PI + 360) % 360)
+}
+
+const MAIN_ORDER = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']
+
+function pad(n) { return String(n).padStart(2, '0') }
+function formatCountdown(sec) {
+  const s = Math.max(0, sec)
+  return `${pad(Math.floor(s / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`
+}
+
 export default function PrayerTimes() {
   const [time, setTime] = useState(new Date())
   const [lat, setLat] = useState(6.5244)
@@ -132,6 +152,7 @@ export default function PrayerTimes() {
   const [tzOffset, setTzOffset] = useState(1)
   const [locationLoading, setLocationLoading] = useState(true)
   const [reminderPrefs, setReminderPrefs] = useState(() => loadReminderPrefs())
+  const [now, setNow] = useState(new Date())
 
   // Live times from AlAdhan (see lib/prayerTimes.js) -- the PRIMARY
   // source once they load. apiError does not mean the page is
@@ -160,6 +181,12 @@ export default function PrayerTimes() {
     }
     const interval = setInterval(() => setTime(new Date()), 30000)
     return () => clearInterval(interval)
+  }, [])
+
+  // One-second tick, used only for the countdown in the hero card.
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 1000)
+    return () => clearInterval(t)
   }, [])
 
   // Fetches live times whenever the resolved coordinates change --
@@ -245,21 +272,53 @@ export default function PrayerTimes() {
     },
   ]
 
+  // Next-prayer countdown for the hero card.
+  const mainMins = MAIN_ORDER.map(k => getMinutes(k))
+  let hero = null
+  if (mainMins.every(m => m !== null && m !== undefined)) {
+    const nowMin = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60
+    let nextIdx = mainMins.findIndex(m => m > nowMin)
+    let target, prev
+    if (nextIdx === -1) {
+      nextIdx = 0
+      target = mainMins[0] + 1440
+      prev = mainMins[4]
+    } else {
+      target = mainMins[nextIdx]
+      prev = nextIdx > 0 ? mainMins[nextIdx - 1] : mainMins[4] - 1440
+    }
+    const span = Math.max(1, target - prev)
+    const frac = Math.min(1, Math.max(0, (nowMin - prev) / span))
+    const theta = frac * Math.PI
+    hero = {
+      key: MAIN_ORDER[nextIdx],
+      name: salahRows[nextIdx].name,
+      seconds: Math.round((target - nowMin) * 60),
+      sunX: 163 - 147 * Math.cos(theta),
+      sunY: 140 - 147 * Math.sin(theta),
+    }
+  }
+  const qibla = qiblaBearing(lat, lng)
+
   const renderRow = (row) => {
     const reminderOn = !!reminderPrefs[row.key]
+    const isNext = hero && hero.key === row.key
     return (
-      <div key={row.key} className="pt2-row">
+      <div key={row.key} className={`pt2-row ${isNext ? 'pt2-row--next' : ''}`}>
         <span className="pt2-row-icon">{ICONS[row.icon]}</span>
         <div className="pt2-row-text">
           <span className="pt2-row-name">{row.name}</span>
           <span className="pt2-row-time">{minutesTo12h(row.start)} - {minutesTo12h(row.end)}</span>
         </div>
         <button
-          className={`pt2-row-bell ${reminderOn ? 'pt2-row-bell--on' : ''}`}
+          type="button"
+          role="switch"
+          aria-checked={reminderOn}
+          className={`pt2-switch ${reminderOn ? 'pt2-switch--on' : ''}`}
           onClick={() => toggleReminder(row.key)}
           aria-label={reminderOn ? `Reminder on for ${row.name}` : `Turn on reminder for ${row.name}`}
         >
-          {reminderOn ? ICONS.bell : ICONS.bellOff}
+          <span className="pt2-switch-knob" />
         </button>
       </div>
     )
@@ -269,6 +328,25 @@ export default function PrayerTimes() {
     <div className="page-content pt2-page">
       <h1 className="page-title">Awqaatu Salaah</h1>
       <p className="page-subtitle">أَوْقَاتُ الصَّلَاة — When each prayer begins and ends</p>
+
+      {hero && (
+        <div className="pt2-hero">
+          <div className="pt2-hero-top">
+            <span className="pt2-hero-chip">
+              {apiLoading || locationLoading ? 'Locating…' : usingLiveApi ? 'Live times' : 'Estimated times'}
+            </span>
+            <span className="pt2-hero-date"><bdi dir="rtl">{toHijriString(now)}</bdi></span>
+          </div>
+          <div className="pt2-hero-label">{hero.name} in</div>
+          <div className="pt2-hero-time" aria-live="off">{formatCountdown(hero.seconds)}</div>
+          <svg className="pt2-hero-arc" viewBox="0 0 326 150" aria-hidden="true">
+            <path d="M16 140A147 147 0 0 1 310 140" className="pt2-arc-track" />
+            <path d={`M16 140A147 147 0 0 1 ${hero.sunX.toFixed(1)} ${hero.sunY.toFixed(1)}`} className="pt2-arc-done" />
+            <circle cx={hero.sunX.toFixed(1)} cy={hero.sunY.toFixed(1)} r="11" className="pt2-arc-sun" />
+            <path d="M0 140h326" className="pt2-arc-base" />
+          </svg>
+        </div>
+      )}
 
       {apiLoading || locationLoading ? (
         <p className="pt2-status pt2-status--loading">Fetching live prayer times…</p>
@@ -293,6 +371,22 @@ export default function PrayerTimes() {
       </p>
       <div className="pt2-list">
         {forbiddenRows.map(renderRow)}
+      </div>
+
+      <div className="pt2-qibla">
+        <svg className="pt2-qibla-dial" viewBox="0 0 72 72" aria-hidden="true">
+          <circle cx="36" cy="36" r="33" className="pt2-qibla-ring" />
+          <g transform={`rotate(${qibla} 36 36)`}>
+            <path d="M36 10l7 26H29z" className="pt2-qibla-needle" />
+            <path d="M36 62l-7-26h14z" className="pt2-qibla-tail" />
+          </g>
+          <circle cx="36" cy="36" r="3" className="pt2-qibla-pin" />
+        </svg>
+        <div className="pt2-qibla-text">
+          <span className="pt2-qibla-label">Qibla direction</span>
+          <span className="pt2-qibla-deg">{qibla}° from North</span>
+          <span className="pt2-qibla-note">Worked out from your location to the Kaaba. Face this bearing using a compass.</span>
+        </div>
       </div>
     </div>
   )

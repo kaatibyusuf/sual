@@ -1,339 +1,66 @@
 .rewards-page {
-  max-width: 640px;
+  --rw-surface:#FFFFFF; --rw-surface2:#E6F2FC; --rw-border:#D3E6F4; --rw-text:#0A2E47; --rw-text2:#3F6C8C;
+  --rw-navy:#094570; --rw-on-navy:#FFFFFF; --rw-soft:#E1F1FD; --rw-ok:#1B7A55; --rw-ok-bg:#DDF5EA;
+  --rw-amber:#FFB347; --rw-warn:#8A4305; --rw-warn-bg:#FFF1DC;
+  padding-top: 28px; max-width: 640px; color: var(--rw-text);
 }
+[data-theme="dark"] .rewards-page {
+  --rw-surface:#16253F; --rw-surface2:#0B1426; --rw-border:#27395B; --rw-text:#EEF2FF; --rw-text2:#B8C4E6;
+  --rw-navy:#85CCFF; --rw-on-navy:#0A2E47; --rw-soft:#1E3A5F; --rw-ok:#6FD6A6; --rw-ok-bg:#173A34;
+  --rw-amber:#FFC66E; --rw-warn:#FFC66E; --rw-warn-bg:#3B2E1C;
+}
+.rewards-page .page-title { font-size: 1.7rem; font-weight: 700; color: var(--rw-text); }
+.rewards-page .page-subtitle { color: var(--rw-text2); font-size: 0.9rem; }
+.rewards-page button:focus-visible { outline: 2px solid var(--rw-navy); outline-offset: 2px; }
 
-.rewards-tabs {
-  display: flex;
-  gap: 4px;
-  margin: 20px 0 24px;
-  border-bottom: 1px solid #e8f0f8;
-}
-
-.rewards-tab {
-  flex: 1;
-  padding: 10px 8px;
-  background: none;
-  border: none;
-  border-bottom: 2px solid transparent;
-  font-size: 0.92rem;
-  font-weight: 600;
-  color: #6a8090;
-  cursor: pointer;
-}
-
-.rewards-tab.active {
-  color: #094570;
-  border-bottom-color: #85CCFF;
-}
-
-.rewards-tab-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.rewards-card {
-  background: #f5f8fb;
-  border-radius: 14px;
-  padding: 20px;
-}
-
-.rewards-balance-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  background: linear-gradient(160deg, #062f4a, #094570);
-  color: #ffffff;
-}
-
-.rewards-ring-wrap {
-  position: relative;
-  width: 140px;
-  height: 140px;
-  margin-bottom: 16px;
-}
-
-.rewards-ring {
-  transform: rotate(0deg);
-}
-
-.rewards-ring-track {
-  stroke: rgba(255, 255, 255, 0.15);
-}
-
-.rewards-ring-progress {
-  stroke: #D4A017;
-  transition: stroke-dashoffset 0.4s ease;
-}
-
-.rewards-ring-center {
-  position: absolute;
-  top: 0; left: 0; right: 0; bottom: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-
-.rewards-ring-value {
-  font-size: 1.6rem;
-  font-weight: 700;
-  color: #ffffff;
-}
-
-.rewards-ring-label {
-  font-size: 0.78rem;
-  color: rgba(255, 255, 255, 0.7);
-}
-
-.rewards-milestone-reached {
-  width: 100%;
-}
-
-.rewards-milestone-title {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: #D4A017;
-  margin-bottom: 8px;
-}
-
-.rewards-card-title {
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: #094570;
-  margin-bottom: 12px;
-}
-
-.rewards-earn-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.rewards-earn-list li {
-  font-size: 0.88rem;
-  color: #3a4a5a;
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-}
-
-.rewards-earn-icon {
-  color: #85CCFF;
-  font-size: 0.7rem;
-  margin-top: 3px;
-}
-
-.rewards-history-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.rewards-history-row {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.85rem;
-  color: #3a4a5a;
-  padding: 8px 12px;
-  background: #ffffff;
-  border-radius: 8px;
-}
-
-.rewards-history-amount {
-  color: #2e7d32;
-  font-weight: 600;
-}
-
-.rewards-code-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-bottom: 12px;
-}
-
-.rewards-code {
-  font-size: 1.1rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  background: rgba(255, 255, 255, 0.1);
-  padding: 8px 14px;
-  border-radius: 8px;
-  color: inherit;
-}
-
-.rewards-btn-ghost, .rewards-btn-primary {
-  padding: 8px 16px;
-  border-radius: 8px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-  border: none;
-}
-
-.rewards-btn-ghost {
-  background: rgba(9, 69, 112, 0.08);
-  color: #094570;
-}
-
-.rewards-btn-primary {
-  background: #094570;
-  color: #ffffff;
-}
-
-.rewards-stats-row {
-  display: flex;
-  gap: 24px;
-  margin-top: 8px;
-}
-
-.rewards-stat {
-  display: flex;
-  flex-direction: column;
-}
-
-.rewards-stat-value {
-  font-size: 1.3rem;
-  font-weight: 700;
-  color: #094570;
-}
-
-.rewards-stat-label {
-  font-size: 0.78rem;
-  color: #6a8090;
-}
-
-.rewards-body-text {
-  font-size: 0.88rem;
-  color: #3a4a5a;
-  line-height: 1.5;
-}
-
-.rewards-hint {
-  font-size: 0.8rem;
-  color: rgba(255, 255, 255, 0.75);
-}
-
-.rewards-hint-dark {
-  color: #6a8090;
-}
-
-.rewards-milestone-bar {
-  width: 100%;
-  height: 8px;
-  border-radius: 4px;
-  background: #e0e8f0;
-  overflow: hidden;
-  margin-bottom: 10px;
-}
-
-.rewards-milestone-bar-fill {
-  height: 100%;
-  background: #85CCFF;
-  border-radius: 4px;
-  transition: width 0.4s ease;
-}
-
-.rewards-leaderboard-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
-}
-
-.rewards-leaderboard-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.rewards-leaderboard-row {
-  display: grid;
-  grid-template-columns: 32px 1fr auto;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  background: #ffffff;
-  border-radius: 8px;
-  font-size: 0.88rem;
-  color: #3a4a5a;
-}
-
-.rewards-leaderboard-row.is-me {
-  background: rgba(9, 69, 112, 0.08);
-  font-weight: 700;
-}
-
-.rewards-leaderboard-rank {
-  font-weight: 700;
-  color: #094570;
-}
-
-.rewards-leaderboard-attempts {
-  color: #6a8090;
-  font-size: 0.8rem;
-}
-
-.rewards-muted {
-  color: #8a9ab0;
-  font-size: 0.85rem;
-}
-
-/* ── Dark mode ─────────────────────────────────────────────── */
-[data-theme="dark"] .rewards-tabs {
-  border-bottom-color: #1e3a4d;
-}
-
-[data-theme="dark"] .rewards-tab {
-  color: #8a9ab0;
-}
-
-[data-theme="dark"] .rewards-tab.active {
-  color: #85CCFF;
-}
-
-[data-theme="dark"] .rewards-card {
-  background: #12293b;
-}
-
-[data-theme="dark"] .rewards-card-title {
-  color: #85CCFF;
-}
-
-[data-theme="dark"] .rewards-earn-list li,
-[data-theme="dark"] .rewards-body-text {
-  color: #c3d3e0;
-}
-
-[data-theme="dark"] .rewards-history-row,
-[data-theme="dark"] .rewards-leaderboard-row {
-  background: #0d1f2d;
-  color: #c3d3e0;
-}
-
-[data-theme="dark"] .rewards-leaderboard-row.is-me {
-  background: rgba(133, 204, 255, 0.12);
-}
-
-[data-theme="dark"] .rewards-btn-ghost {
-  background: rgba(133, 204, 255, 0.12);
-  color: #85CCFF;
-}
-
-[data-theme="dark"] .rewards-stat-value,
-[data-theme="dark"] .rewards-leaderboard-rank {
-  color: #85CCFF;
-}
-
-[data-theme="dark"] .rewards-hint-dark {
-  color: #8a9ab0;
-}
-
-[data-theme="dark"] .rewards-milestone-bar {
-  background: #0d1f2d;
-}
+.rewards-tabs { display: flex; gap: 6px; margin: 18px 0; padding: 4px; background: var(--rw-soft); border-radius: 18px; border: none; }
+.rewards-tab { flex: 1; min-height: 42px; padding: 0 8px; border: none; border-radius: 14px; background: transparent; font-family: var(--font-ui); font-size: 0.88rem; font-weight: 600; color: var(--rw-text2); cursor: pointer; }
+.rewards-tab:hover { color: var(--rw-text); }
+.rewards-tab.active, .rewards-tab.active:hover { background: var(--rw-navy); color: var(--rw-on-navy); }
+.rewards-tab-panel { display: flex; flex-direction: column; gap: 12px; }
+.rewards-card { background: var(--rw-surface); border: 1px solid var(--rw-border); border-radius: 24px; padding: 20px; }
+.rewards-balance-card { display: flex; flex-direction: column; align-items: center; text-align: center; background: var(--rw-navy); border: none; color: var(--rw-on-navy); }
+.rewards-ring-wrap { position: relative; width: 140px; height: 140px; margin-bottom: 16px; }
+.rewards-ring-track { stroke: rgba(255,255,255,0.22); }
+[data-theme="dark"] .rewards-ring-track { stroke: rgba(10,46,71,0.25); }
+.rewards-ring-progress { stroke: var(--rw-amber); transition: stroke-dashoffset 0.4s ease; }
+[data-theme="dark"] .rewards-ring-progress { stroke: #0A2E47; }
+.rewards-ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.rewards-ring-value { font-size: 1.7rem; font-weight: 700; color: var(--rw-on-navy); }
+.rewards-ring-label { font-size: 0.78rem; color: var(--rw-on-navy); opacity: 0.8; }
+.rewards-milestone-reached { width: 100%; }
+.rewards-milestone-title { font-size: 0.92rem; font-weight: 700; margin: 0 0 8px; color: var(--rw-on-navy); }
+.rewards-card-title { font-size: 1.05rem; font-weight: 700; color: var(--rw-text); margin: 0 0 12px; }
+.rewards-earn-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.rewards-earn-list li { font-size: 0.9rem; color: var(--rw-text); display: flex; align-items: center; gap: 12px; line-height: 1.5; }
+.rewards-earn-icon { width: 10px; height: 10px; border-radius: 999px; background: var(--rw-amber); flex: none; }
+.rewards-history-list { display: flex; flex-direction: column; gap: 8px; }
+.rewards-history-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.88rem; color: var(--rw-text); padding: 12px 14px; background: var(--rw-surface2); border-radius: 16px; }
+.rewards-history-amount { color: var(--rw-ok); font-weight: 700; }
+.rewards-code-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.rewards-code { font-size: 1.1rem; font-weight: 700; letter-spacing: 0.05em; background: var(--rw-soft); color: var(--rw-navy); padding: 10px 14px; border-radius: 14px; }
+.rewards-balance-card .rewards-code { background: rgba(255,255,255,0.16); color: var(--rw-on-navy); }
+[data-theme="dark"] .rewards-balance-card .rewards-code { background: rgba(10,46,71,0.18); }
+.rewards-btn-ghost, .rewards-btn-primary { min-height: 44px; padding: 0 18px; border-radius: 14px; font-family: var(--font-ui); font-size: 0.88rem; font-weight: 600; cursor: pointer; border: none; }
+.rewards-btn-ghost { background: transparent; color: var(--rw-navy); border: 1px solid var(--rw-border); }
+.rewards-btn-ghost:hover { background: var(--rw-surface2); }
+.rewards-balance-card .rewards-btn-ghost { color: var(--rw-on-navy); border-color: rgba(255,255,255,0.4); }
+.rewards-btn-primary { background: var(--rw-navy); color: var(--rw-on-navy); }
+.rewards-stats-row { display: flex; gap: 24px; margin-top: 8px; }
+.rewards-stat { display: flex; flex-direction: column; }
+.rewards-stat-value { font-size: 1.6rem; font-weight: 700; color: var(--rw-navy); }
+.rewards-stat-label { font-size: 0.8rem; color: var(--rw-text2); }
+.rewards-body-text { font-size: 0.9rem; color: var(--rw-text); line-height: 1.7; margin: 0; }
+.rewards-hint { font-size: 0.82rem; color: var(--rw-text2); margin: 0; }
+.rewards-balance-card .rewards-hint { color: var(--rw-on-navy); opacity: 0.85; }
+.rewards-hint-dark { color: var(--rw-text2); }
+.rewards-milestone-bar { width: 100%; height: 8px; border-radius: 999px; background: var(--rw-soft); overflow: hidden; margin-bottom: 10px; }
+.rewards-milestone-bar-fill { height: 100%; border-radius: 999px; background: var(--rw-navy); transition: width 0.4s ease; }
+.rewards-leaderboard-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.rewards-leaderboard-header .rewards-card-title { margin: 0; }
+.rewards-leaderboard-list { display: flex; flex-direction: column; gap: 8px; }
+.rewards-leaderboard-row { display: grid; grid-template-columns: 36px 1fr auto; align-items: center; gap: 10px; padding: 10px 14px; background: var(--rw-surface2); border-radius: 16px; font-size: 0.9rem; color: var(--rw-text); }
+.rewards-leaderboard-row.is-me { background: var(--rw-soft); font-weight: 700; box-shadow: inset 0 0 0 2px var(--rw-navy); }
+.rewards-leaderboard-rank { width: 32px; height: 32px; border-radius: 999px; background: var(--rw-surface); color: var(--rw-navy); font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.rewards-leaderboard-attempts { color: var(--rw-text2); font-size: 0.8rem; }
+.rewards-muted { color: var(--rw-text2); font-size: 0.88rem; margin: 0; }

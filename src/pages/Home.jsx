@@ -12,14 +12,7 @@ import { generateStreakCard } from '../lib/shareCard.js'
 import { useStreakActivityDates, computeStreakFromDates } from '../lib/streakActivity.js'
 import './Home.css'
 
-function getGreeting() {
-  const hour = new Date().getHours()
-  if (hour < 5) return 'Good night'
-  if (hour < 12) return 'Good morning'
-  if (hour < 17) return 'Good afternoon'
-  if (hour < 21) return 'Good evening'
-  return 'Good night'
-}
+// ── Helpers ────────────────────────────────────────────────────────
 
 function disciplineName(id) {
   if (id === 'mixed') return 'All Disciplines (Mixed)'
@@ -27,14 +20,8 @@ function disciplineName(id) {
   return d?.name || id
 }
 
-// Target time for a countdown is only known to the minute (prayer
-// times themselves are computed/fetched to the minute, never the
-// second) — this builds a real Date at that HH:MM:00 today, or
-// tomorrow if that time has already passed today (the midnight-wrap
-// case, e.g. counting down to a Fajr that's earlier in the clock
-// than the current moment). Ticking against a real Date this way is
-// what makes the seconds actually count down smoothly instead of
-// jumping in whatever increment the parent re-render happens to use.
+// Real Date at HH:MM today, or tomorrow if that moment has passed
+// (the Isha-to-Fajr midnight wrap).
 function buildTargetDate(baseDate, targetMinutes) {
   if (targetMinutes === null || targetMinutes === undefined) return null
   const d = new Date(baseDate)
@@ -44,22 +31,20 @@ function buildTargetDate(baseDate, targetMinutes) {
   return d
 }
 
-function formatCountdownHMS(totalSeconds) {
-  if (totalSeconds === null || totalSeconds === undefined || totalSeconds < 0) return '--:--:--'
-  const h = Math.floor(totalSeconds / 3600)
-  const m = Math.floor((totalSeconds % 3600) / 60)
-  const s = Math.floor(totalSeconds % 60)
-  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+function formatRemaining(totalSeconds) {
+  if (totalSeconds === null || totalSeconds === undefined || totalSeconds < 0) return '--'
+  const mins = Math.max(0, Math.ceil(totalSeconds / 60))
+  if (mins < 60) return `${mins} min`
+  const h = Math.floor(mins / 60)
+  const m = mins % 60
+  return m === 0 ? `${h} h` : `${h} h ${m} min`
 }
 
-// How far through the current prayer's window (from when it began
-// until the next prayer begins) the current moment sits, as a 0-1
-// fraction — drawn as the filled portion of the progress bar.
-// Handles the midnight wraparound (the Isha-through-next-Fajr
-// window) the same way Awqaatu Salaah's own progress math does.
+// How far through the current prayer window we are (0-1), with the
+// midnight wraparound handled.
 function getWindowProgress(currentMinutes, nextMinutes, nowMinutes) {
   if (nextMinutes === null || nextMinutes === undefined) return 0
-  let start = currentMinutes ?? 0
+  const start = currentMinutes ?? 0
   let end = nextMinutes
   if (end <= start) end += 1440
   let now = nowMinutes
@@ -69,23 +54,15 @@ function getWindowProgress(currentMinutes, nextMinutes, nowMinutes) {
   return Math.min(1, Math.max(0, (now - start) / total))
 }
 
-// Genuinely computed, not a static line — checks whether TOMORROW
-// (relative to `date`) is Monday or Thursday, the two days the
-// Prophet ﷺ is reported to have especially encouraged fasting on.
-// Text here is a paraphrase of the well-known reports (Sahih Muslim,
-// for the Monday reason; Tirmidhi/Abu Dawud/Ibn Majah for the
-// Monday-and-Thursday deeds-presented reason), not a verbatim
-// hadith quote — consistent with how the rest of Sual treats hadith
-// text as content requiring the same review process, not something
-// to reproduce casually inside a UI tip card.
+// Computed, not static: is tomorrow a Monday or Thursday?
 function getFastingTip(date) {
   const tomorrow = new Date(date)
   tomorrow.setDate(tomorrow.getDate() + 1)
-  const day = tomorrow.getDay() // 0 = Sunday
+  const day = tomorrow.getDay()
   if (day === 1) {
     return {
       dayName: 'Monday',
-      blurb: "The Prophet ﷺ mentioned this was the day of his birth and the day revelation first came to him.",
+      blurb: 'The Prophet ﷺ mentioned this was the day of his birth and the day revelation first came to him.',
       source: 'Sahih Muslim',
     }
   }
@@ -99,239 +76,72 @@ function getFastingTip(date) {
   return null
 }
 
-// Icons — paths reused verbatim from BottomNav's icon set so a tile
-// tapped here and the matching tab/entry elsewhere always draw the
-// exact same glyph.
-const ICONS = {
-  dashboard: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <line x1="12" y1="20" x2="12" y2="10" />
-      <line x1="18" y1="20" x2="18" y2="4" />
-      <line x1="6" y1="20" x2="6" y2="16" />
-    </svg>
-  ),
-  disciplines: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
-    </svg>
-  ),
-  quiz: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="12" r="9" />
-      <circle cx="12" cy="12" r="4.5" />
-      <circle cx="12" cy="12" r="0.8" fill="currentColor" stroke="none" />
-    </svg>
-  ),
-  flashcards: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="5" y="7" width="14" height="10" rx="2" transform="rotate(-6 12 12)" />
-      <rect x="6" y="8" width="14" height="10" rx="2" />
-    </svg>
-  ),
-  stories: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M6 4h9a3 3 0 0 1 3 3v13H8a2 2 0 0 1-2-2V4z" />
-      <path d="M6 4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2" />
-      <line x1="9" y1="9" x2="14" y2="9" />
-      <line x1="9" y1="13" x2="14" y2="13" />
-    </svg>
-  ),
-  spaces: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="9" cy="9" r="5" />
-      <circle cx="15" cy="15" r="5" />
-    </svg>
-  ),
-  prayerTimes: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M4 21v-8a8 8 0 0 1 16 0v8" />
-      <line x1="2" y1="21" x2="22" y2="21" />
-      <line x1="12" y1="3" x2="12" y2="7" />
-      <line x1="8" y1="21" x2="8" y2="15" />
-      <line x1="16" y1="21" x2="16" y2="15" />
-    </svg>
-  ),
-  calendar: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="3" y="5" width="18" height="16" rx="2" />
-      <line x1="3" y1="10" x2="21" y2="10" />
-      <line x1="8" y1="3" x2="8" y2="7" />
-      <line x1="16" y1="3" x2="16" y2="7" />
-    </svg>
-  ),
-  flame: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 2.5c3.5 5 7 9 7 13a7 7 0 0 1-14 0c0-4 3.5-8 7-13z" />
-    </svg>
-  ),
-  moon: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
-    </svg>
-  ),
-  book: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 6c-2-1.5-5-2-8-1v13c3-1 6-.5 8 1 2-1.5 5-2 8-1V5c-3-1-6-.5-8 1z" />
-      <line x1="12" y1="6" x2="12" y2="19" />
-    </svg>
-  ),
-  arrowUp: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <line x1="12" y1="19" x2="12" y2="5" />
-      <polyline points="6 11 12 5 18 11" />
-    </svg>
-  ),
-  unlock: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="4" y="10" width="16" height="10" rx="2" />
-      <path d="M8 10V7a4 4 0 0 1 7.75-1.5" />
-    </svg>
-  ),
-  coins: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <ellipse cx="12" cy="6" rx="7" ry="3" />
-      <path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6" />
-      <path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6" />
-    </svg>
-  ),
-  trophy: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M8 21h8" />
-      <path d="M12 17v4" />
-      <path d="M7 4h10v5a5 5 0 0 1-10 0V4z" />
-      <path d="M7 6H4a2 2 0 0 0 2 4h1" />
-      <path d="M17 6h3a2 2 0 0 1-2 4h-1" />
-    </svg>
-  ),
-  share: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="18" cy="5" r="3" />
-      <circle cx="6" cy="12" r="3" />
-      <circle cx="18" cy="19" r="3" />
-      <line x1="8.6" y1="10.5" x2="15.4" y2="6.5" />
-      <line x1="8.6" y1="13.5" x2="15.4" y2="17.5" />
-    </svg>
-  ),
-  locationPin: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10z" />
-      <circle cx="12" cy="11" r="2" />
-    </svg>
-  ),
-  lantern: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <line x1="12" y1="2" x2="12" y2="4.5" />
-      <path d="M9 4.5h6l-2 3h-2z" fill="currentColor" stroke="none" />
-      <path d="M8 7.5h8v3.5c3 2 3 8.5 0 10.5H8c-3-2-3-8.5 0-10.5z" />
-      <rect x="9.5" y="9.5" width="5" height="8" rx="1" opacity="0.5" />
-      <path d="M8 18.5h8l-1.5 2h-5z" fill="currentColor" stroke="none" />
-    </svg>
-  ),
+// A short rotating set of well-known verses, one per day. Translations
+// are meanings, not word-for-word.
+const AYAHS = [
+  { ar: 'وَالَّذِينَ جَاهَدُوا فِينَا لَنَهْدِيَنَّهُمْ سُبُلَنَا', en: 'Those who strive for Us, We will surely guide them to Our paths.', ref: "Qur'an 29:69" },
+  { ar: 'فَإِنَّ مَعَ الْعُسْرِ يُسْرًا', en: 'Indeed, with hardship comes ease.', ref: "Qur'an 94:5" },
+  { ar: 'وَقُل رَّبِّ زِدْنِي عِلْمًا', en: 'And say: My Lord, increase me in knowledge.', ref: "Qur'an 20:114" },
+  { ar: 'أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ', en: 'Verily, in the remembrance of Allah do hearts find rest.', ref: "Qur'an 13:28" },
+  { ar: 'لَا يُكَلِّفُ اللَّهُ نَفْسًا إِلَّا وُسْعَهَا', en: 'Allah does not burden a soul beyond what it can bear.', ref: "Qur'an 2:286" },
+]
+
+function ayahForToday(date) {
+  const start = new Date(date.getFullYear(), 0, 0)
+  const dayOfYear = Math.floor((date - start) / 86400000)
+  return AYAHS[dayOfYear % AYAHS.length]
 }
 
-// Original mosque-and-trees illustration for the prayer countdown
-// card — drawn directly as SVG, no human figures, matching the same
-// constraint and approach as WelcomeCarousel's illustrations. Twin
-// symmetric minarets and a proper onion-dome bulge (rather than a
-// plain rounded hump) read as a much more immediately recognizable
-// mosque silhouette than the single-minaret first pass, and the
-// small arched windows either side of the door give the facade some
-// texture instead of a flat block. Ground line anchors the whole
-// composition instead of the building/trees appearing to float. Uses
-// only white/sky-blue tones (via CSS custom properties, see Home.css)
-// to stay within this page's stated navy/sky-only palette.
-function NightMosqueIllustration() {
+// ── Icons (24x24 line icons, one set for the whole page) ───────────
+
+const PATHS = {
+  moon: <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />,
+  chev: <path d="M9 6l6 6-6 6" />,
+  check: <path d="M5 12l4 4 10-10" />,
+  quiz: (<><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4.5" /></>),
+  cards: (<><rect x="3" y="6" width="18" height="12" rx="3" /><path d="M7 10h6" /></>),
+  story: (<><path d="M6 3h9l3 3v15H6z" /><path d="M9 11h6M9 15h6" /></>),
+  book: <path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5zM12 6v13" />,
+  repeat: (<><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2" /><path d="M20 4v5h-5M4 20v-5h5" /></>),
+  flame: <path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 2 2 2 0-3-1-5 1-8z" />,
+  share: <path d="M12 3v12M8 7l4-4 4 4M5 13v7h14v-7" />,
+  menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+  lantern: (<><path d="M12 2v2.5M9 4.5h6M8 7.5h8v3.5c3 2 3 8.5 0 10.5H8c-3-2-3-8.5 0-10.5z" /></>),
+  trophy: (<><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z" /><path d="M7 6H4a2 2 0 0 0 2 4h1M17 6h3a2 2 0 0 1-2 4h-1" /></>),
+  gift: (<><rect x="4" y="9" width="16" height="11" rx="2" /><path d="M12 9v11M4 13h16" /></>),
+}
+
+function Icon({ name, size = 22 }) {
   return (
-    <svg viewBox="0 0 200 120" className="hm-prayer-illustration-svg" aria-hidden="true">
-      <circle cx="168" cy="18" r="7" fill="var(--hm-illus-moon)" />
-      <g fill="var(--hm-illus-star)" opacity="0.85">
-        <circle cx="26" cy="14" r="1.4" />
-        <circle cx="50" cy="28" r="1" />
-        <circle cx="130" cy="10" r="1.5" />
-        <circle cx="15" cy="38" r="1" />
-        <circle cx="145" cy="30" r="1" />
-      </g>
-
-      <line x1="0" y1="119" x2="200" y2="119" stroke="var(--hm-illus-tree-trunk)" strokeWidth="1" opacity="0.4" />
-
-      {/* Left tree */}
-      <rect x="14" y="90" width="4" height="29" fill="var(--hm-illus-tree-trunk)" />
-      <circle cx="16" cy="82" r="15" fill="var(--hm-illus-tree)" />
-
-      {/* Right tree */}
-      <rect x="180" y="95" width="4" height="24" fill="var(--hm-illus-tree-trunk)" />
-      <circle cx="182" cy="88" r="12" fill="var(--hm-illus-tree)" />
-
-      {/* Left minaret */}
-      <rect x="44" y="52" width="8" height="67" fill="var(--hm-illus-mosque)" />
-      <path d="M44 52 a4 4.5 0 0 1 8 0 Z" fill="var(--hm-illus-mosque)" />
-      <line x1="48" y1="42" x2="48" y2="52" stroke="var(--hm-illus-mosque)" strokeWidth="2" />
-      <circle cx="48" cy="39" r="2.3" fill="var(--hm-illus-mosque)" />
-
-      {/* Right minaret */}
-      <rect x="148" y="52" width="8" height="67" fill="var(--hm-illus-mosque)" />
-      <path d="M148 52 a4 4.5 0 0 1 8 0 Z" fill="var(--hm-illus-mosque)" />
-      <line x1="152" y1="42" x2="152" y2="52" stroke="var(--hm-illus-mosque)" strokeWidth="2" />
-      <circle cx="152" cy="39" r="2.3" fill="var(--hm-illus-mosque)" />
-
-      {/* Main building base */}
-      <rect x="60" y="82" width="80" height="37" fill="var(--hm-illus-mosque)" />
-
-      {/* Small arched windows flanking the door, for facade texture */}
-      <path d="M68 108 V96 a5 5 0 0 1 10 0 V108 Z" fill="var(--hm-illus-door)" opacity="0.7" />
-      <path d="M122 108 V96 a5 5 0 0 1 10 0 V108 Z" fill="var(--hm-illus-door)" opacity="0.7" />
-
-      {/* Onion dome — a proper bulb silhouette, not just a rounded hump */}
-      <path
-        d="M78 80 C78 68 82 56 90 50 C94 47 97 44 100 38 C103 44 106 47 110 50 C118 56 122 68 122 80 Z"
-        fill="var(--hm-illus-mosque)"
-      />
-      <line x1="100" y1="38" x2="100" y2="28" stroke="var(--hm-illus-mosque)" strokeWidth="2" />
-      <circle cx="100" cy="25" r="3" fill="var(--hm-illus-mosque)" />
-
-      {/* Central arched doorway, a darker shade for depth against the mosque body */}
-      <path d="M92 119 V100 a8 8 0 0 1 16 0 V119 Z" fill="var(--hm-illus-door)" />
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="td-icon"
+    >
+      {PATHS[name]}
     </svg>
   )
 }
 
-// The tiles below the hero — same destinations as before, now
-// arranged as a grid rather than a table-of-contents list.
-const SERVICE_TILES = [
-  { to: '/dashboard', icon: 'dashboard', label: 'Dashboard' },
-  { to: '/disciplines', icon: 'disciplines', label: 'Disciplines' },
-  { to: '/quiz', icon: 'quiz', label: 'Quiz' },
-  { to: '/flashcards', icon: 'flashcards', label: 'Flashcards' },
-  { to: '/stories', icon: 'stories', label: 'Stories' },
-  { to: '/spaces', icon: 'spaces', label: 'Spaces' },
-  { to: '/prayer-times', icon: 'prayerTimes', label: 'Prayer Times' },
-  { to: '/calendar', icon: 'calendar', label: 'Calendar' },
-]
+// ── Page ───────────────────────────────────────────────────────────
 
 export default function Home({ user }) {
   const [time, setTime] = useState(new Date())
   const [lat, setLat] = useState(6.5244)
   const [lng, setLng] = useState(3.3792)
   const [tzOffset, setTzOffset] = useState(1)
-
-  // Seconds-precision clock, separate from `time` below (which only
-  // ticks every 30s — fine for the greeting/date, far too coarse for
-  // a countdown meant to visibly tick down second by second).
   const [nowTick, setNowTick] = useState(new Date())
-
-  // Location name + live prayer times — same geolocation/reverse-
-  // geocoding pattern already used on PrayerTimes.jsx, and the same
-  // AlAdhan live-times-with-local-fallback pattern, so Home's new
-  // prayer countdown card is sourced from the same live data Awqaatu
-  // Salaah uses rather than a separately-drifting local calculation.
-  const [locationName, setLocationName] = useState('')
-  const [locationLoading, setLocationLoading] = useState(true)
   const [apiTimes, setApiTimes] = useState(null)
 
   const [history, setHistory] = useState([])
   const [statsHistory, setStatsHistory] = useState([])
-  const [totalQuizCount, setTotalQuizCount] = useState(0)
   const [levelData, setLevelData] = useState(null)
   const [fullName, setFullName] = useState(null)
   const [statsLoading, setStatsLoading] = useState(true)
@@ -339,17 +149,9 @@ export default function Home({ user }) {
   const [continueStories, setContinueStories] = useState([])
   const [continueLoading, setContinueLoading] = useState(true)
 
-  // ── Daily reminder + milestone celebration ──────────────────
   const { visible: reminderVisible, dismiss: dismissReminder } = useDailyReminderVisible()
   const [milestone, setMilestone] = useState(null)
 
-  // ── Shareable streak card ────────────────────────────────────
-  // Generated client-side via Canvas (see lib/shareCard.js), no
-  // server round-trip and nothing persisted. sharingCard guards
-  // against double-taps while the image is being drawn/shared;
-  // shareError surfaces the rare failure case (e.g. a browser
-  // blocking the download-fallback popup) instead of the button
-  // just silently doing nothing.
   const [sharingCard, setSharingCard] = useState(false)
   const [shareError, setShareError] = useState(null)
 
@@ -358,45 +160,25 @@ export default function Home({ user }) {
     return () => clearInterval(interval)
   }, [])
 
-  // Dedicated 1-second interval purely for the prayer countdown's
-  // seconds display — kept separate from the 30-second `time` tick
-  // above so nothing else on the page re-renders 30x more often than
-  // it needs to just to support one ticking number.
+  // One-second clock, only for the countdown bar.
   useEffect(() => {
     const t = setInterval(() => setNowTick(new Date()), 1000)
     return () => clearInterval(t)
   }, [])
 
   useEffect(() => {
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          setLat(pos.coords.latitude)
-          setLng(pos.coords.longitude)
-          setTzOffset(-new Date().getTimezoneOffset() / 60)
-          fetch(`https://nominatim.openstreetmap.org/reverse?lat=${pos.coords.latitude}&lon=${pos.coords.longitude}&format=json`)
-            .then(r => r.json())
-            .then(data => {
-              const city = data.address.city || data.address.town || data.address.village || ''
-              const country = data.address.country || ''
-              setLocationName(city + (country ? ', ' + country : ''))
-            })
-            .catch(() => {})
-          setLocationLoading(false)
-        },
-        () => setLocationLoading(false)
-      )
-    } else {
-      setLocationLoading(false)
-    }
+    if (!navigator.geolocation) return
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLat(pos.coords.latitude)
+        setLng(pos.coords.longitude)
+        setTzOffset(-new Date().getTimezoneOffset() / 60)
+      },
+      () => {}
+    )
   }, [])
 
-  // Live prayer times from AlAdhan — refetched whenever the resolved
-  // coordinates change, not on every tick. Falls back to nothing
-  // special here if it fails: getPrayerStatus's local calculation
-  // below is already computed regardless, so apiTimes simply stays
-  // null and the countdown card uses that local figure instead —
-  // the same graceful-degradation behavior as Awqaatu Salaah.
+  // Live times from AlAdhan; falls back to the local calculation.
   useEffect(() => {
     let cancelled = false
     fetchAladhanTimings(new Date(), lat, lng)
@@ -411,63 +193,33 @@ export default function Home({ user }) {
   useEffect(() => {
     if (!user) { setStatsLoading(false); return }
     const load = async () => {
-      const [countResult, statsResult, recentResult, lvlResult, profileResult] = await Promise.allSettled([
-        supabase
-          .from('quiz_history')
-          .select('*', { count: 'exact', head: true })
-          .eq('user_id', user.id),
-        supabase
-          .from('quiz_history')
-          .select('taken_at, percentage')
-          .eq('user_id', user.id),
-        supabase
-          .from('quiz_history')
-          .select('*')
-          .eq('user_id', user.id)
-          .order('taken_at', { ascending: false })
-          .limit(4),
-        supabase
-          .from('user_levels')
-          .select('*')
-          .eq('user_id', user.id)
-          .maybeSingle(),
-        supabase
-          .from('profiles')
-          .select('full_name')
-          .eq('id', user.id)
-          .maybeSingle(),
+      const [statsResult, recentResult, lvlResult, profileResult] = await Promise.allSettled([
+        supabase.from('quiz_history').select('taken_at, percentage').eq('user_id', user.id),
+        supabase.from('quiz_history').select('*').eq('user_id', user.id).order('taken_at', { ascending: false }).limit(3),
+        supabase.from('user_levels').select('*').eq('user_id', user.id).maybeSingle(),
+        supabase.from('profiles').select('full_name').eq('id', user.id).maybeSingle(),
       ])
-
-      if (countResult.status === 'fulfilled' && !countResult.value.error) {
-        setTotalQuizCount(countResult.value.count || 0)
-      } else {
-        console.error('Failed to load quiz count:', countResult.reason || countResult.value?.error)
-      }
 
       if (statsResult.status === 'fulfilled' && !statsResult.value.error) {
         setStatsHistory(statsResult.value.data || [])
       } else {
         console.error('Failed to load quiz stats history:', statsResult.reason || statsResult.value?.error)
       }
-
       if (recentResult.status === 'fulfilled' && !recentResult.value.error) {
         setHistory(recentResult.value.data || [])
       } else {
         console.error('Failed to load recent quiz activity:', recentResult.reason || recentResult.value?.error)
       }
-
       if (lvlResult.status === 'fulfilled' && !lvlResult.value.error) {
         setLevelData(lvlResult.value.data || null)
       } else {
         console.error('Failed to load user level:', lvlResult.reason || lvlResult.value?.error)
       }
-
       if (profileResult.status === 'fulfilled' && !profileResult.value.error) {
         setFullName(profileResult.value.data?.full_name || null)
       } else {
         console.error('Failed to load profile:', profileResult.reason || profileResult.value?.error)
       }
-
       setStatsLoading(false)
     }
     load()
@@ -486,10 +238,11 @@ export default function Home({ user }) {
           .order('updated_at', { ascending: false })
           .limit(3)
         if (error) throw error
-        const withStoryData = (data || [])
-          .map(row => ({ ...row, story: STORIES.find(s => s.id === row.story_id) }))
-          .filter(row => row.story)
-        setContinueStories(withStoryData)
+        setContinueStories(
+          (data || [])
+            .map(row => ({ ...row, story: STORIES.find(s => s.id === row.story_id) }))
+            .filter(row => row.story)
+        )
       } catch (err) {
         console.error('Failed to load continue-reading stories:', err)
         setContinueStories([])
@@ -500,57 +253,50 @@ export default function Home({ user }) {
     loadContinue()
   }, [user])
 
-  // Story-reading, Hifdh, and Exam Prep activity (plus quiz activity
-  // below) now come from the shared useStreakActivityDates hook —
-  // see the merge below, right where the streak itself is computed.
-
-  const totalQuizzes = totalQuizCount
-  const avgScore = statsHistory.length > 0
-    ? Math.round(statsHistory.reduce((s, r) => s + r.percentage, 0) / statsHistory.length)
-    : 0
-  const currentLevel = levelData?.current_level || 'beginner'
-
-  // Every activity source is fetched and merged by the shared hook
-  // (lib/streakActivity.js) — Home and the Streak History page both
-  // read from this one implementation, so they can never disagree
-  // about which days counted.
+  // Streak: one shared implementation with the Streak History page.
   const { activeDateStrings } = useStreakActivityDates(user)
   const { streak, activeDates } = computeStreakFromDates(activeDateStrings)
-  const firstName = fullName ? fullName.trim().split(/\s+/)[0] : null
+  const displayName = fullName || user?.user_metadata?.full_name || null
+  // First name, skipping leading titles like "Dr" or "Sheikh".
+  const firstName = (() => {
+    if (!displayName) return null
+    const words = displayName.trim().split(/\s+/)
+    const title = /^(dr|mr|mrs|ms|prof|engr|sheikh|shaykh|shaikh|ustadh|ustaadh|imam|alhaji|alhaja|hajia)\.?$/i
+    let i = 0
+    while (i < words.length - 1 && title.test(words[i])) i++
+    return words[i]
+  })()
+  const currentLevel = levelData?.current_level || 'beginner'
 
-  // Fires the milestone celebration overlay whenever the computed
-  // streak lands on one of the defined milestone values (see
-  // MilestoneCelebration.jsx) — checkStreakMilestone itself dedupes
-  // via localStorage so the same milestone doesn't re-fire on every
-  // render/reload once it's already been shown.
   useEffect(() => {
     if (statsLoading) return
     const m = checkStreakMilestone(streak)
     if (m) setMilestone(m)
   }, [streak, statsLoading])
 
-  const { currentPrayer, nextPrayer, countdown } = getPrayerStatus(time, lat, lng, tzOffset)
-  const primaryContinue = continueStories[0] || null
-  const recentQuizzes = history
-
-  // Live-vs-local minutes, same pattern as PrayerTimes.jsx: prefer
-  // apiTimes when the fetch has succeeded, fall back to the local
-  // astronomical calculation's own currentPrayer/nextPrayer minutes
-  // otherwise — never leaves the countdown card with nothing to show.
+  // Prayer window
+  const { currentPrayer, nextPrayer } = getPrayerStatus(time, lat, lng, tzOffset)
   const usingLiveApi = !!apiTimes
   const currentWindowMinutes = usingLiveApi
     ? (currentPrayer ? apiTimes[currentPrayer.key] : null)
     : (currentPrayer?.minutes ?? null)
-  const nextWindowMinutes = usingLiveApi
-    ? apiTimes[nextPrayer.key]
-    : nextPrayer?.minutes
-
+  const nextWindowMinutes = usingLiveApi ? apiTimes[nextPrayer.key] : nextPrayer?.minutes
   const countdownTarget = buildTargetDate(nowTick, nextWindowMinutes)
   const countdownSeconds = countdownTarget ? Math.round((countdownTarget - nowTick) / 1000) : null
-  const windowProgress = getWindowProgress(currentWindowMinutes, nextWindowMinutes, nowTick.getHours() * 60 + nowTick.getMinutes())
+  const windowProgress = getWindowProgress(
+    currentWindowMinutes,
+    nextWindowMinutes,
+    nowTick.getHours() * 60 + nowTick.getMinutes()
+  )
 
-  const fastingTip = getFastingTip(time)
+  // Week strip + today's status
+  const todayStr = new Date().toDateString()
 
+  // Daily goal picked during onboarding (saved on this device).
+  const GOAL_NAMES = { 5: 'Light', 10: 'Steady', 20: 'Serious', 30: 'Intensive' }
+  let goalMinutes = 10
+  try { goalMinutes = Number(localStorage.getItem('sual-daily-goal')) || 10 } catch { /* private mode */ }
+  const goalLabel = `${GOAL_NAMES[goalMinutes] ? GOAL_NAMES[goalMinutes] + ', ' : ''}${goalMinutes} min a day`
   const weekStrip = Array.from({ length: 7 }, (_, i) => {
     const d = new Date()
     d.setHours(0, 0, 0, 0)
@@ -561,14 +307,14 @@ export default function Home({ user }) {
       active: activeDates.has(d.toDateString()),
     }
   })
+  const activeThisWeek = weekStrip.filter(d => d.active).length
+  const quizToday = statsHistory.some(r => new Date(r.taken_at).toDateString() === todayStr)
 
-  // Generates the streak card, then hands it to the OS share sheet
-  // if the device/browser supports sharing files (navigator.share
-  // with a files array — Web Share API Level 2, available on modern
-  // mobile Chrome/Safari, which covers the Android TWA wrapper).
-  // Falls back to a plain download when file-sharing isn't
-  // available, e.g. most desktop browsers, so the feature still
-  // works everywhere, just via a different last step.
+  const primaryContinue = continueStories[0] || null
+  const fastingTip = getFastingTip(time)
+  const ayah = ayahForToday(time)
+  const levelLabel = currentLevel.charAt(0).toUpperCase() + currentLevel.slice(1)
+
   const handleShareStreak = async () => {
     if (sharingCard || streak <= 0) return
     setSharingCard(true)
@@ -576,17 +322,10 @@ export default function Home({ user }) {
     try {
       const blob = await generateStreakCard(streak)
       const file = new File([blob], 'sual-streak.png', { type: 'image/png' })
-
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         try {
-          await navigator.share({
-            files: [file],
-            title: 'My Sual Streak',
-            text: `${streak}-day streak on Sual 🔥`,
-          })
+          await navigator.share({ files: [file], title: 'My Sual Streak', text: `${streak}-day streak on Sual` })
         } catch (shareErr) {
-          // AbortError just means the user closed the share sheet —
-          // not a real failure, nothing to surface for that case.
           if (shareErr?.name !== 'AbortError') throw shareErr
         }
       } else {
@@ -607,220 +346,221 @@ export default function Home({ user }) {
     }
   }
 
+  const openMore = () => window.dispatchEvent(new Event('sual:open-more'))
+
   return (
     <div className="page-content home-page">
-      {/* ── New: location + a prominent Arabic greeting with the
-          Hijri date, and a real prayer-window countdown card. Sits
-          above the existing hero since it serves a different purpose
-          (worship timing, not learning progress) — not a replacement
-          for anything below it. ── */}
-      <div className="hm-top-row">
-        <span className="hm-top-label">Home</span>
-        <span className="hm-location-pill">
-          <span className="hm-location-pill-icon">{ICONS.locationPin}</span>
-          {locationLoading ? 'Detecting…' : (locationName || 'Location unavailable')}
-        </span>
-      </div>
-
-      <div className="hm-greeting-row">
-        <p className="hm-greeting-arabic arabic">السَّلَامُ عَلَيْكُم</p>
-        <p className="hm-greeting-hijri">{toHijriString(time)}</p>
-      </div>
-
-      {nextPrayer && (
-        <div className="hm-prayer-card">
-          <div className="hm-prayer-card-top">
-            <div className="hm-prayer-card-side">
-              <p className="hm-prayer-card-time">{currentWindowMinutes != null ? minutesTo12h(currentWindowMinutes) : '--:--'}</p>
-              <p className="hm-prayer-card-name">{currentPrayer ? currentPrayer.en : 'Isha'}</p>
-            </div>
-            <div className="hm-prayer-card-progress-track">
-              <div className="hm-prayer-card-progress-fill" style={{ width: `${windowProgress * 100}%` }} />
-            </div>
-            <div className="hm-prayer-card-side hm-prayer-card-side--right">
-              <p className="hm-prayer-card-time">{nextWindowMinutes != null ? minutesTo12h(nextWindowMinutes) : '--:--'}</p>
-              <p className="hm-prayer-card-name">{nextPrayer.en}</p>
-            </div>
-          </div>
-
-          <p className="hm-prayer-card-countdown">{formatCountdownHMS(countdownSeconds)}</p>
-
-          <div className="hm-prayer-card-illustration">
-            <NightMosqueIllustration />
-          </div>
+      {/* Header */}
+      <header className="td-header">
+        <div className="td-header-text">
+          <p className="td-date">
+            {time.toLocaleDateString('en-GB', { weekday: 'long' })} · <bdi dir="rtl">{toHijriString(time)}</bdi>
+          </p>
+          <h1 className="td-greeting">
+            Assalamualaykum{firstName ? `, ${firstName}` : ''}
+          </h1>
         </div>
+        <span className={`td-streak-chip${streak > 0 ? ' td-streak-chip--on' : ''}`}>
+          <Icon name="flame" size={14} /> {streak}
+        </span>
+        <button className="td-round-btn" onClick={openMore} aria-label="All sections">
+          <Icon name="menu" />
+        </button>
+      </header>
+
+      {/* Next prayer */}
+      {nextPrayer && (
+        <Link to="/prayer-times" className="td-card td-prayer">
+          <div className="td-row">
+            <span className="td-tile td-tile--sky"><Icon name="moon" /></span>
+            <div className="td-grow">
+              <p className="td-title">{nextPrayer.en} in {formatRemaining(countdownSeconds)}</p>
+              <p className="td-sub">
+                {nextWindowMinutes != null ? minutesTo12h(nextWindowMinutes) : '--:--'}
+                {currentPrayer && currentWindowMinutes != null
+                  ? ` · ${currentPrayer.en} was at ${minutesTo12h(currentWindowMinutes)}`
+                  : ''}
+              </p>
+            </div>
+            <span className="td-muted"><Icon name="chev" size={20} /></span>
+          </div>
+          <div className="td-bar"><div className="td-bar-fill" style={{ width: `${windowProgress * 100}%` }} /></div>
+        </Link>
       )}
 
+      {/* Plan today */}
+      <section className="td-card td-plan">
+        <div className="td-row td-row--top">
+          <div className="td-ring" role="img" aria-label={`${activeThisWeek} of 7 days active this week`}>
+            <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">
+              <circle cx="32" cy="32" r="28.5" className="td-ring-track" />
+              <circle
+                cx="32" cy="32" r="28.5" className="td-ring-fill"
+                strokeDasharray={`${(2 * Math.PI * 28.5 * activeThisWeek) / 7} ${2 * Math.PI * 28.5}`}
+              />
+            </svg>
+            <span className="td-ring-label">{activeThisWeek}/7</span>
+          </div>
+          <div className="td-grow">
+            <h2 className="td-card-title">Your plan today</h2>
+            <p className="td-sub">
+              {activeDates.has(todayStr)
+                ? "Today counts toward your streak. Well done."
+                : 'Finish one activity to count today toward your streak.'}
+            </p>
+            <p className="td-sub">Your goal: {goalLabel}</p>
+          </div>
+        </div>
+
+        <div className="td-list">
+          <Link to="/quiz" className="td-item">
+            <span className="td-tile td-tile--sky td-tile--sm"><Icon name="quiz" size={20} /></span>
+            <span className="td-grow">
+              <span className="td-item-title">Take a quiz</span>
+              <span className="td-item-sub">{levelLabel} level · 5 min</span>
+            </span>
+            {quizToday
+              ? <span className="td-done" aria-label="Done today"><Icon name="check" size={14} /></span>
+              : <span className="td-muted"><Icon name="chev" size={20} /></span>}
+          </Link>
+          <Link to="/flashcards" className="td-item">
+            <span className="td-tile td-tile--mint td-tile--sm"><Icon name="cards" size={20} /></span>
+            <span className="td-grow">
+              <span className="td-item-title">Review flashcards</span>
+              <span className="td-item-sub">Spaced repetition</span>
+            </span>
+            <span className="td-muted"><Icon name="chev" size={20} /></span>
+          </Link>
+          <Link to="/stories" className="td-item">
+            <span className="td-tile td-tile--amber td-tile--sm"><Icon name="story" size={20} /></span>
+            <span className="td-grow">
+              <span className="td-item-title">
+                {primaryContinue ? `Continue: ${primaryContinue.story.name}` : 'Read a story'}
+              </span>
+              <span className="td-item-sub">
+                {primaryContinue ? `${primaryContinue.progress_percent}% done` : 'Stories of the Salaf'}
+              </span>
+            </span>
+            <span className="td-muted"><Icon name="chev" size={20} /></span>
+          </Link>
+        </div>
+
+        <Link to="/quiz" className="td-btn">Take a quiz</Link>
+      </section>
+
+      {/* Continue learning */}
+      <Link to="/disciplines" className="td-card td-continue">
+        <div className="td-row">
+          <span className="td-tile td-tile--sky td-tile--lg"><Icon name="book" size={24} /></span>
+          <div className="td-grow">
+            <p className="td-eyebrow">Learn</p>
+            <p className="td-title">{statsLoading ? 'Loading…' : `Continue your ${levelLabel.toLowerCase()} path`}</p>
+          </div>
+          <span className="td-muted"><Icon name="chev" size={20} /></span>
+        </div>
+      </Link>
+
+      {/* Quick tiles */}
+      <div className="td-two">
+        <Link to="/flashcards" className="td-mini td-mini--mint">
+          <Icon name="cards" />
+          <span className="td-mini-big">Flashcards</span>
+          <span className="td-mini-sub">Review what's due</span>
+        </Link>
+        <Link to="/hifdh" className="td-mini td-mini--amber">
+          <Icon name="repeat" />
+          <span className="td-mini-big">Hifdh</span>
+          <span className="td-mini-sub">Memorize and review</span>
+        </Link>
+      </div>
+
+      {/* Streak week */}
+      <section className="td-card">
+        <div className="td-row">
+          <span className={`td-tile td-tile--amber${streak > 0 ? '' : ' td-tile--off'}`}><Icon name="flame" size={22} /></span>
+          <div className="td-grow">
+            <p className="td-title">{streak > 0 ? `${streak}-day streak` : 'No streak yet'}</p>
+            <p className="td-sub">
+              {streak > 0 ? 'Come back tomorrow to keep it going.' : 'Take a quiz or read a story today to start one.'}
+            </p>
+          </div>
+          {streak > 0 && (
+            <button className="td-pill-btn" onClick={handleShareStreak} disabled={sharingCard} aria-label="Share your streak">
+              <Icon name="share" size={15} /> {sharingCard ? 'Preparing…' : 'Share'}
+            </button>
+          )}
+        </div>
+        {shareError && <p className="td-error">{shareError}</p>}
+        <div className="td-week">
+          {weekStrip.map((d, i) => (
+            <div key={i} className="td-day">
+              <span className={`td-dot${d.active ? ' td-dot--on' : ''}${d.isToday ? ' td-dot--today' : ''}`}>
+                {d.active && <Icon name="check" size={13} />}
+              </span>
+              <span className="td-day-label">{d.label}</span>
+            </div>
+          ))}
+        </div>
+        <Link to="/streak-history" className="td-link">View streak history</Link>
+      </section>
+
+      {/* Fasting tip */}
       {fastingTip && (
-        <div className="hm-tip-card">
-          <span className="hm-tip-icon">{ICONS.lantern}</span>
-          <p className="hm-tip-text">
-            Consider fasting tomorrow. It's <strong>{fastingTip.dayName}</strong> — {fastingTip.blurb}
-            <span className="hm-tip-source"> ({fastingTip.source})</span>
+        <div className="td-card td-tip">
+          <span className="td-tile td-tile--amber td-tile--sm"><Icon name="lantern" size={20} /></span>
+          <p className="td-tip-text">
+            Consider fasting tomorrow. It's <strong>{fastingTip.dayName}</strong>. {fastingTip.blurb}
+            <span className="td-tip-source"> ({fastingTip.source})</span>
           </p>
         </div>
       )}
 
-      <div className="hm-hero">
-        <p className="hm-hero-bismillah arabic">بِسْمِ اللَّهِ الرَّحْمٰنِ الرَّحِيم</p>
-        <div className="hm-hero-top">
-          <span className="hm-hero-greeting">{getGreeting()}{firstName ? `, ${firstName}` : ''}</span>
-          {streak > 0 && <span className="hm-hero-streak">{ICONS.flame} {streak}-day streak</span>}
-        </div>
+      {/* Ayah of the day */}
+      <section className="td-ayah">
+        <p className="td-eyebrow">Ayah of the day</p>
+        <p className="td-ayah-ar" lang="ar" dir="rtl">{ayah.ar}</p>
+        <p className="td-ayah-en">{ayah.en}</p>
+        <p className="td-ayah-ref">{ayah.ref}</p>
+      </section>
 
-        <p className="hm-hero-value">
-          {statsLoading ? '—' : currentLevel.charAt(0).toUpperCase() + currentLevel.slice(1)}
-        </p>
-        <p className="hm-hero-sub">
-          {statsLoading
-            ? 'Loading your standing…'
-            : totalQuizzes > 0
-              ? `${totalQuizzes} ${totalQuizzes === 1 ? 'quiz' : 'quizzes'} taken · ${avgScore}% average`
-              : 'No quizzes taken yet'}
-        </p>
-
-        <div className="hm-hero-actions">
-          <Link to="/quiz" className="hm-hero-btn hm-hero-btn--fill">{ICONS.quiz} Take a Quiz</Link>
-          <Link to="/dashboard" className="hm-hero-btn">{ICONS.dashboard} View Progress</Link>
-        </div>
-      </div>
-
-      <div className="hm-streak">
-        <div className="hm-streak-top">
-          <span className="hm-streak-flame">{ICONS.flame}</span>
-          <div style={{ flex: 1 }}>
-            <p className="hm-streak-count">{streak > 0 ? `${streak}-day streak` : 'No streak yet'}</p>
-            <p className="hm-streak-sub">
-              {streak > 0
-                ? 'Come back tomorrow to keep it going.'
-                : 'Take a quiz or read a story today to start one.'}
-            </p>
+      {/* Recent activity */}
+      {history.length > 0 && (
+        <section className="td-card">
+          <div className="td-row">
+            <h2 className="td-card-title td-grow">Recent results</h2>
+            <Link to="/dashboard" className="td-link td-link--inline">See all</Link>
           </div>
-          {streak > 0 && (
-            <button
-              onClick={handleShareStreak}
-              disabled={sharingCard}
-              aria-label="Share your streak"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '8px 14px',
-                borderRadius: 999,
-                border: '1.5px solid #85CCFF',
-                background: 'rgba(133,204,255,0.1)',
-                color: '#094570',
-                fontWeight: 700,
-                fontSize: '0.8rem',
-                cursor: sharingCard ? 'default' : 'pointer',
-                opacity: sharingCard ? 0.6 : 1,
-                flexShrink: 0,
-              }}
-            >
-              <span style={{ width: 15, height: 15, display: 'flex' }}>{ICONS.share}</span>
-              {sharingCard ? 'Preparing…' : 'Share'}
-            </button>
-          )}
-        </div>
-        {shareError && (
-          <p style={{ fontSize: '0.78rem', color: '#c0392b', margin: '8px 0 0' }}>{shareError}</p>
-        )}
-        <div className="hm-streak-week">
-          {weekStrip.map((d, i) => (
-            <div key={i} className="hm-streak-day">
-              <span className={`hm-streak-dot ${d.active ? 'hm-streak-dot--active' : ''} ${d.isToday ? 'hm-streak-dot--today' : ''}`} />
-              <span className="hm-streak-day-label">{d.label}</span>
-            </div>
-          ))}
-        </div>
-        <Link to="/streak-history" className="hm-streak-history-link">View Streak History →</Link>
-      </div>
-
-      <div className="hm-section">
-        <div className="hm-section-head">
-          <p className="hm-section-title">Explore <span className="arabic">اِسْتَكْشِف</span></p>
-        </div>
-        <div className="hm-tiles">
-          {SERVICE_TILES.map(t => (
-            <Link key={t.to} to={t.to} className="hm-tile">
-              <span className="hm-tile-icon">{ICONS[t.icon]}</span>
-              <span className="hm-tile-label">{t.label}</span>
-            </Link>
-          ))}
-        </div>
-      </div>
-
-      <div className="hm-standing-grid">
-        <div className="hm-standing-card">
-          <span className="hm-standing-icon hm-standing-icon--gold">{ICONS.moon}</span>
-          <p className="hm-standing-label">Hijri Date</p>
-          <p className="hm-standing-value">{toHijriString(time)}</p>
-          {nextPrayer && <p className="hm-standing-tag">{nextPrayer.arabic} in {countdown}</p>}
-        </div>
-
-        {!continueLoading && primaryContinue ? (
-          <Link to="/stories" className="hm-standing-card hm-standing-card--link">
-            <span className="hm-standing-icon hm-standing-icon--emerald">{ICONS.book}</span>
-            <p className="hm-standing-label">Stories</p>
-            <p className="hm-standing-value">Continue with the story of {primaryContinue.story.name}</p>
-            <p className="hm-standing-tag hm-standing-tag--emerald">{primaryContinue.progress_percent}% done</p>
-          </Link>
-        ) : (
-          <Link to="/stories" className="hm-standing-card hm-standing-card--link">
-            <span className="hm-standing-icon hm-standing-icon--emerald">{ICONS.book}</span>
-            <p className="hm-standing-label">Stories of the Salaf</p>
-            <p className="hm-standing-value">Start reading</p>
-            <p className="hm-standing-tag hm-standing-tag--emerald">The Prophets &amp; the Companions</p>
-          </Link>
-        )}
-      </div>
-
-      {recentQuizzes.length > 0 && (
-        <div className="hm-section">
-          <div className="hm-section-head">
-            <p className="hm-section-title">Recent Activity</p>
-            <Link to="/dashboard" className="hm-section-link">View All</Link>
-          </div>
-          <div className="hm-activity-card">
-            {recentQuizzes.map((q, i) => {
+          <div className="td-list">
+            {history.map((q, i) => {
               const passed = q.percentage >= 70
               const when = new Date(q.taken_at)
               return (
-                <div key={i} className="hm-activity-row">
-                  <span className={`hm-activity-badge ${passed ? 'hm-activity-badge--pass' : 'hm-activity-badge--low'}`}>
-                    {ICONS.quiz}
-                  </span>
-                  <span className="hm-activity-text">
-                    <span className="hm-activity-name">{disciplineName(q.discipline)}</span>
-                    <span className="hm-activity-date">
+                <div key={i} className="td-item td-item--static">
+                  <span className={`td-score ${passed ? 'td-score--pass' : 'td-score--low'}`}>{q.score}</span>
+                  <span className="td-grow">
+                    <span className="td-item-title">{disciplineName(q.discipline)}</span>
+                    <span className="td-item-sub">
                       {when.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, {when.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
                     </span>
                   </span>
-                  <span className={`hm-activity-score ${passed ? 'hm-activity-score--pass' : 'hm-activity-score--low'}`}>
-                    {q.score}/{q.total}
-                  </span>
+                  <span className="td-item-sub">{q.score}/{q.total}</span>
                 </div>
               )
             })}
           </div>
-        </div>
+        </section>
       )}
 
-      <Link to="/profile" className="hm-referral">
-        <span className="hm-referral-icons">
-          <span className="hm-referral-icon hm-referral-icon--lock">{ICONS.unlock}</span>
-          <span className="hm-referral-icon hm-referral-icon--coins">{ICONS.coins}</span>
-        </span>
-        <span className="hm-referral-text">Refer and get free access to Spaces</span>
-        <span className="hm-referral-arrow" aria-hidden="true">→</span>
+      {/* Links */}
+      <Link to="/profile" className="td-card td-linkrow">
+        <span className="td-tile td-tile--sky td-tile--sm"><Icon name="gift" size={20} /></span>
+        <span className="td-grow td-item-title">Refer and get free access to Spaces</span>
+        <span className="td-muted"><Icon name="chev" size={20} /></span>
       </Link>
-
-      <Link to="/leaderboard" className="hm-referral">
-        <span className="hm-referral-icons">
-          <span className="hm-referral-icon hm-referral-icon--single">{ICONS.trophy}</span>
-        </span>
-        <span className="hm-referral-text">Want to see how you're currently ranking? Check the leaderboard</span>
-        <span className="hm-referral-arrow" aria-hidden="true">→</span>
+      <Link to="/leaderboard" className="td-card td-linkrow">
+        <span className="td-tile td-tile--amber td-tile--sm"><Icon name="trophy" size={20} /></span>
+        <span className="td-grow td-item-title">See how you rank on the leaderboard</span>
+        <span className="td-muted"><Icon name="chev" size={20} /></span>
       </Link>
 
       <SpacesCTA user={user} variant="default" />

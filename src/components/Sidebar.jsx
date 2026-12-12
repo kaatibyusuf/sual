@@ -218,11 +218,6 @@ const ICONS = {
 // Disciplines (Fiqh, Tawheed, etc. from DISCIPLINES data) are
 // appended to the Learn group below, right after Stories, so all
 // "things to read and study" live in one place.
-//
-// Marketplace is its own group rather than folded into Learn or
-// Community — it's a distinct paid-course product line, not free
-// study content or a community feature, so it earns its own
-// section heading like Memorise/Journey do.
 const HOME_ITEM = { path: '/', label: 'Home', icon: 'home' }
 
 const NAV_GROUPS = [
@@ -233,7 +228,6 @@ const NAV_GROUPS = [
       { path: '/stories', label: 'Stories', icon: 'stories' },
       { path: '/arabic-dictionary', label: 'Arabic Dictionary', icon: 'arabicDictionary' },
       { path: '/fusuul', label: 'Fusuul', icon: 'fusuul' },
-      { path: '/knowledge-graph', label: 'Knowledge Graph', icon: 'graph' },
 
     ],
   },
@@ -268,14 +262,6 @@ const NAV_GROUPS = [
     label: 'Community',
     items: [
       { path: '/spaces', label: 'Spaces', icon: 'spaces' },
-      { path: '/feedback', label: 'Feedback', icon: 'feedback' },
-    ],
-  },
-  {
-    label: 'Marketplace',
-    items: [
-      { path: '/marketplace', label: 'Browse Courses', icon: 'marketplace' },
-      { path: '/marketplace/my-courses', label: 'My Courses', icon: 'marketplace' },
     ],
   },
   {
@@ -325,7 +311,7 @@ export default function Sidebar({ onSignOut, user }) {
                 sidebar by section (VoiceOver/TalkBack both support
                 jumping between headings) without changing how this
                 looks — still a plain <p>, visually identical. */}
-            <p className="sidebar-section-label" role="heading" aria-level="2" style={{ marginTop: '20px' }}>
+            <p className="sidebar-section-label" role="heading" aria-level="2">
               {group.label}
             </p>
             {group.items.map(item => (

@@ -1,491 +1,89 @@
 /* ============================================
-   Islamic Calendar — blue & white
+   Islamic Calendar: flat, token-driven, light and dark
    ============================================ */
-
-:root {
-  --cal-navy:        #094570;
-  --cal-navy-light:  #1a6fa8;
-  --cal-blue-pale:   #e8f4ff;
-  --cal-border:      #d0e8f8;
-  --cal-border-soft: #e8f0f8;
-  --cal-ink:         #0d1b2a;
-  --cal-text-body:   #2c3e50;
-  --cal-muted:       #6a8090;
-  --cal-muted-light: #8a9ab0;
-}
-
 .cal-page {
-  padding-top: 32px;
-  max-width: 720px;
+  --cal-surface:#FFFFFF; --cal-surface2:#E6F2FC; --cal-border:#D3E6F4; --cal-text:#0A2E47; --cal-text2:#3F6C8C;
+  --cal-navy:#094570; --cal-on-navy:#FFFFFF; --cal-soft:#E1F1FD; --cal-hero:#094570; --cal-hero-accent:#85CCFF;
+  padding-top: 28px; max-width: 720px; color: var(--cal-text);
 }
-
-/* Today Banner — solid navy, not a gradient. Flat fills read
-   as more deliberate and keep the banner from competing with the
-   event colors used throughout the rest of the calendar. */
-.cal-today-banner {
-  background: var(--cal-navy);
-  border-radius: 16px;
-  padding: 20px 24px;
-  margin-bottom: 24px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
+[data-theme="dark"] .cal-page {
+  --cal-surface:#16253F; --cal-surface2:#0B1426; --cal-border:#27395B; --cal-text:#EEF2FF; --cal-text2:#B8C4E6;
+  --cal-navy:#85CCFF; --cal-on-navy:#0A2E47; --cal-soft:#1E3A5F; --cal-hero:#1E3A5F; --cal-hero-accent:#85CCFF;
 }
+.cal-page .page-title { font-size: 1.7rem; font-weight: 700; color: var(--cal-text); }
+.cal-page .page-subtitle { color: var(--cal-text2); font-size: 0.9rem; }
+.cal-page button:focus-visible { outline: 2px solid var(--cal-navy); outline-offset: 2px; }
 
-.cal-today-hijri {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-}
+.cal-today-banner { background: var(--cal-hero); border-radius: 28px; padding: 20px 22px; margin: 18px 0 14px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.cal-today-hijri { display: flex; align-items: baseline; gap: 10px; }
+.cal-today-day { font-size: 2.6rem; font-weight: 700; color: #FFFFFF; line-height: 1; }
+.cal-today-month { font-size: 1.25rem; color: var(--cal-hero-accent); }
+.cal-today-year { font-size: 0.85rem; color: rgba(255,255,255,0.75); }
+.cal-today-greg { font-size: 0.88rem; color: rgba(255,255,255,0.85); text-align: right; }
 
-.cal-today-day {
-  font-size: 2.6rem;
-  font-weight: 700;
-  color: #ffffff;
-  line-height: 1;
-}
+.cal-card { background: var(--cal-surface); border-radius: 24px; padding: 20px; border: 1px solid var(--cal-border); margin-bottom: 12px; }
+.cal-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.cal-nav-btn { width: 44px; height: 44px; border-radius: 14px; border: 1px solid var(--cal-border); background: var(--cal-surface2); color: var(--cal-navy); font-size: 1.4rem; cursor: pointer; display: flex; align-items: center; justify-content: center; line-height: 1; }
+.cal-nav-btn:hover { background: var(--cal-soft); }
+.cal-nav-center { text-align: center; }
+.cal-month-arabic { font-size: 1.6rem; color: var(--cal-text); margin-bottom: 2px; }
+.cal-month-latin { font-size: 0.85rem; color: var(--cal-text2); font-weight: 600; }
 
-.cal-today-month {
-  font-size: 1.25rem;
-  color: #85CCFF;
-}
+.cal-weekdays { display: grid; grid-template-columns: repeat(7, 1fr); margin-bottom: 8px; gap: 4px; }
+.cal-weekday { text-align: center; font-size: 0.72rem; font-weight: 700; color: var(--cal-text2); text-transform: uppercase; letter-spacing: 0.05em; padding: 6px 0; }
+.cal-weekday--friday { color: var(--cal-navy); }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 18px; }
+.cal-cell { aspect-ratio: 1; border-radius: 14px; border: 2px solid transparent; background: transparent; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; font-family: var(--font-ui); padding: 0; color: var(--cal-text); }
+.cal-cell--empty { cursor: default; }
+.cal-cell:not(.cal-cell--empty):hover { background: var(--cal-surface2); }
+.cal-cell-day { font-size: 0.92rem; font-weight: 600; color: var(--cal-text); line-height: 1; }
+.cal-cell-dot { position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%); width: 5px; height: 5px; border-radius: 50%; }
+.cal-cell--friday .cal-cell-day { color: var(--cal-navy); font-weight: 700; }
+.cal-cell--event { background: color-mix(in srgb, var(--event-color) 14%, transparent); }
+.cal-cell--event .cal-cell-day { font-weight: 700; }
+.cal-cell--today, .cal-cell--today:hover { background: var(--cal-navy); }
+.cal-cell--today .cal-cell-day { color: var(--cal-on-navy); font-weight: 700; }
+.cal-cell--today .cal-cell-dot { background: var(--cal-on-navy) !important; }
+.cal-cell--selected { border-color: var(--cal-navy); }
 
-.cal-today-year {
-  font-size: 0.85rem;
-  color: rgba(255,255,255,0.65);
-}
+.cal-legend { display: flex; gap: 16px; flex-wrap: wrap; padding-top: 14px; border-top: 1px solid var(--cal-border); }
+.cal-legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--cal-text2); }
+.cal-legend-dot { width: 10px; height: 10px; border-radius: 4px; }
+.cal-legend-dot--today { background: var(--cal-navy); }
+.cal-legend-dot--event { background: #B4234F; }
+.cal-legend-dot--bid { background: #1A6FA8; }
+.cal-legend-dot--friday { background: var(--cal-navy); opacity: 0.5; }
 
-.cal-today-greg {
-  font-size: 0.85rem;
-  color: rgba(255,255,255,0.75);
-  text-align: right;
-}
+.cal-detail-card { background: var(--cal-surface); border-radius: 24px; padding: 20px; border: 1px solid var(--cal-border); margin-bottom: 12px; }
+.cal-detail-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; flex-wrap: wrap; gap: 8px; }
+.cal-detail-hijri { display: flex; align-items: baseline; gap: 8px; }
+.cal-detail-day { font-size: 2rem; font-weight: 700; color: var(--cal-navy); }
+.cal-detail-month { font-size: 1.1rem; color: var(--cal-text); }
+.cal-detail-year { font-size: 0.85rem; color: var(--cal-text2); }
+.cal-detail-greg { font-size: 0.88rem; color: var(--cal-text2); }
+.cal-detail-event { display: flex; align-items: flex-start; gap: 14px; padding: 14px 16px; background: color-mix(in srgb, var(--event-color, var(--cal-navy)) 10%, var(--cal-surface)); border-radius: 20px; }
+.cal-detail-event-icon { width: 48px; height: 48px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; flex-shrink: 0; background: var(--cal-surface); }
+.cal-detail-event-name { font-size: 1rem; font-weight: 700; color: var(--cal-text); margin: 0 0 4px; }
+.cal-detail-event-arabic { font-size: 1rem; color: var(--cal-text2); margin: 0 0 6px; }
+.cal-detail-event-desc { font-size: 0.92rem; line-height: 1.6; color: var(--cal-text); margin: 0; display: -webkit-box; -webkit-line-clamp: 4; line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.cal-detail-no-event { font-size: 0.9rem; color: var(--cal-text2); text-align: center; padding: 12px; margin: 0; }
 
-/* Calendar Card — forced light card regardless of app-wide theme,
-   so all text inside it needs its own explicit colors (see below) */
-.cal-card {
-  background: #ffffff;
-  border-radius: 20px;
-  padding: 24px;
-  box-shadow: 0 4px 24px rgba(9, 69, 112, 0.1);
-  border: 1.5px solid var(--cal-border);
-  margin-bottom: 20px;
-  color-scheme: light;
-}
+.cal-events-section { margin-bottom: 40px; }
+.cal-events-title { font-size: 0.74rem; font-weight: 700; color: var(--cal-text2); text-transform: uppercase; letter-spacing: 0.07em; margin: 8px 0 12px; }
+.cal-events-list { display: flex; flex-direction: column; gap: 10px; }
+.cal-event-item { display: flex; align-items: center; gap: 14px; padding: 14px 16px; background: var(--cal-surface); border-radius: 22px; border: 1px solid var(--cal-border); cursor: pointer; }
+.cal-event-item:hover { background: var(--cal-surface2); }
+.cal-event-item-icon { width: 48px; height: 48px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; flex-shrink: 0; background: color-mix(in srgb, var(--event-color) 14%, var(--cal-surface)); }
+.cal-event-item-name { font-size: 0.95rem; font-weight: 700; color: var(--cal-text); margin: 0 0 2px; }
+.cal-event-item-arabic { font-size: 0.95rem; color: var(--cal-text2); margin: 0 0 4px; }
+.cal-event-item-date { font-size: 0.78rem; color: var(--cal-text2); margin: 0 0 4px; }
+.cal-event-item-desc { font-size: 0.85rem; line-height: 1.5; color: var(--cal-text); margin: 0; }
 
-/* Month Navigation */
-.cal-nav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 24px;
-}
-
-.cal-nav-btn {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  border: 1.5px solid #c8d8e8;
-  background: #f5f8fb;
-  color: var(--cal-navy);
-  font-size: 1.4rem;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s ease;
-  line-height: 1;
-}
-
-.cal-nav-btn:hover {
-  background: var(--cal-navy);
-  color: #ffffff;
-  border-color: var(--cal-navy);
-  box-shadow: 0 4px 12px rgba(9, 69, 112, 0.3);
-}
-
-.cal-nav-center {
-  text-align: center;
-}
-
-.cal-month-arabic {
-  font-size: 1.6rem;
-  color: var(--cal-navy);
-  margin-bottom: 2px;
-}
-
-.cal-month-latin {
-  font-size: 0.85rem;
-  color: var(--cal-muted);
-  font-weight: 600;
-}
-
-/* Weekdays */
-.cal-weekdays {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  margin-bottom: 8px;
-  gap: 3px;
-}
-
-.cal-weekday {
-  text-align: center;
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--cal-muted-light);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  padding: 6px 0;
-}
-
-.cal-weekday--friday {
-  color: var(--cal-navy);
-}
-
-/* Days Grid — tighter gap than before so the grid reads as one
-   cohesive block instead of a loose scatter of tiles */
-.cal-grid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 4px;
-  margin-bottom: 20px;
-}
-
-/* Cube / rounded-square cells (previously perfect circles via
-   border-radius: 50%). aspect-ratio: 1 keeps them square; the smaller
-   corner radius gives a "cube" feel while still reading as soft/friendly
-   rather than sharp. */
-.cal-cell {
-  aspect-ratio: 1;
-  border-radius: 8px;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  transition: all 0.2s ease;
-  font-family: var(--font-ui);
-  padding: 0;
-}
-
-.cal-cell--empty {
-  cursor: default;
-}
-
-.cal-cell:not(.cal-cell--empty):hover {
-  background: #f0f7ff;
-  transform: scale(1.08);
-}
-
-.cal-cell-day {
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: var(--cal-ink);
-  line-height: 1;
-}
-
-.cal-cell-icon {
-  font-size: 0.55rem;
-  line-height: 1;
-  margin-top: 1px;
-}
-
-.cal-cell-dot {
-  position: absolute;
-  bottom: 3px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 4px;
-  height: 4px;
-  border-radius: 2px;
-}
-
-/* Today — solid fill, unmistakable */
-.cal-cell--today {
-  background: var(--cal-navy) !important;
-}
-
-.cal-cell--today .cal-cell-day {
-  color: #ffffff !important;
-  font-weight: 700;
-}
-
-.cal-cell--today:hover {
-  transform: scale(1.08);
-}
-
-/* Event day — softer tint + a light ring in the event color,
-   tuned down from the previous 10%/30% mix so the fill reads as a
-   quiet highlight rather than competing with the "today" fill.
-   Ayyam al-Bid (the White Days) now pass --event-color: #1a6fa8
-   (blue) instead of the old mustard/gold, and their day number
-   inherits the same bold weight as every other event day below. */
-.cal-cell--event {
-  background: color-mix(in srgb, var(--event-color) 12%, transparent);
-  border: 1.5px solid color-mix(in srgb, var(--event-color) 45%, transparent);
-}
-
-.cal-cell--event .cal-cell-day {
-  color: var(--event-color);
-  font-weight: 700;
-}
-
-/* Friday */
-.cal-cell--friday .cal-cell-day {
-  color: var(--cal-navy);
-  font-weight: 700;
-}
-
-/* Selected — outlined ring, deliberately different from "today" so the
-   two states can never be confused with each other */
-.cal-cell--selected {
-  border: 2.5px solid var(--cal-navy);
-  background: var(--cal-blue-pale) !important;
-}
-
-.cal-cell--selected .cal-cell-day {
-  color: var(--cal-navy) !important;
-}
-
-.cal-cell--today.cal-cell--selected {
-  box-shadow: 0 0 0 3px var(--cal-blue-pale);
-}
-
-/* Legend */
-.cal-legend {
-  display: flex;
-  gap: 16px;
-  flex-wrap: wrap;
-  padding-top: 16px;
-  border-top: 1px solid var(--cal-border-soft);
-}
-
-.cal-legend-item {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.75rem;
-  color: var(--cal-muted);
-}
-
-/* Legend swatches now match the cube cells — small rounded squares
-   instead of circles, so the legend and the grid read as one system. */
-.cal-legend-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-}
-
-.cal-legend-dot--today {
-  background: var(--cal-navy);
-}
-
-.cal-legend-dot--event {
-  background: #c0392b;
-}
-
-.cal-legend-dot--friday {
-  background: var(--cal-navy);
-  opacity: 0.5;
-}
-
-/* Selected Day Detail */
-.cal-detail-card {
-  background: #ffffff;
-  border-radius: 16px;
-  padding: 20px 24px;
-  border: 1.5px solid var(--cal-border);
-  margin-bottom: 20px;
-  box-shadow: 0 2px 12px rgba(9, 69, 112, 0.08);
-  animation: slideDown 0.2s ease;
-  color-scheme: light;
-}
-
-@keyframes slideDown {
-  from { opacity: 0; transform: translateY(-8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.cal-detail-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 14px;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.cal-detail-hijri {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.cal-detail-day {
-  font-size: 2rem;
-  font-weight: 800;
-  color: var(--cal-navy);
-}
-
-.cal-detail-month {
-  font-size: 1.1rem;
-  color: var(--cal-text-body);
-}
-
-.cal-detail-year {
-  font-size: 0.85rem;
-  color: var(--cal-muted-light);
-}
-
-.cal-detail-greg {
-  font-size: 0.85rem;
-  color: var(--cal-muted);
-}
-
-.cal-detail-event {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
-  background: #f5f8fb;
-  border-radius: 10px;
-}
-
-.cal-detail-event-icon {
-  font-size: 1.8rem;
-  flex-shrink: 0;
-}
-
-.cal-detail-event-name {
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: var(--cal-ink);
-  margin-bottom: 4px;
-}
-
-.cal-detail-event-arabic {
-  font-size: 0.95rem;
-  color: var(--cal-text-body);
-  margin-bottom: 6px;
-}
-
-/* Description text — was previously missing a color rule entirely
-   (silently inherited the app's global theme color). Also now clamped
-   to 4 lines so a long entry can't blow out the card's height; the
-   full text is still in the DOM/accessible to screen readers. */
-.cal-detail-event-desc {
-  font-size: 0.9rem;
-  line-height: 1.55;
-  color: var(--cal-text-body);
-  display: -webkit-box;
-  -webkit-line-clamp: 4;
-  line-clamp: 4;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.cal-detail-no-event {
-  font-size: 0.875rem;
-  color: var(--cal-muted-light);
-  font-style: italic;
-  text-align: center;
-  padding: 12px;
-}
-
-/* Events Section */
-.cal-events-section {
-  margin-bottom: 40px;
-}
-
-.cal-events-title {
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--cal-text-body);
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  margin-bottom: 12px;
-}
-
-.cal-events-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.cal-event-item {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
-  background: #ffffff;
-  border-radius: 12px;
-  border: 1.5px solid var(--cal-border);
-  cursor: pointer;
-  transition: all 0.15s ease;
-  box-shadow: 0 2px 8px rgba(9, 69, 112, 0.06);
-  color-scheme: light;
-}
-
-.cal-event-item:hover {
-  box-shadow: 0 4px 16px rgba(9, 69, 112, 0.12);
-  transform: translateX(4px);
-}
-
-.cal-event-item-icon {
-  font-size: 1.6rem;
-  flex-shrink: 0;
-}
-
-.cal-event-item-name {
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: var(--cal-ink);
-  margin-bottom: 2px;
-}
-
-.cal-event-item-arabic {
-  font-size: 0.88rem;
-  color: var(--cal-text-body);
-  margin-bottom: 4px;
-}
-
-.cal-event-item-date {
-  font-size: 0.75rem;
-  color: var(--cal-muted-light);
-}
-
-/* Same missing-rule bug as above, same fix */
-.cal-event-item-desc {
-  font-size: 0.85rem;
-  line-height: 1.5;
-  color: var(--cal-text-body);
-}
-
-/* Mobile */
 @media (max-width: 768px) {
-  .cal-today-banner {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .cal-today-greg {
-    text-align: left;
-  }
-
-  .cal-card {
-    padding: 16px;
-  }
-
-  .cal-cell-day {
-    font-size: 0.78rem;
-  }
-
-  .cal-month-arabic {
-    font-size: 1.3rem;
-  }
+  .cal-today-banner { flex-direction: column; align-items: flex-start; }
+  .cal-today-greg { text-align: left; }
+  .cal-card { padding: 14px; }
+  .cal-cell-day { font-size: 0.82rem; }
+  .cal-month-arabic { font-size: 1.35rem; }
 }
+.cal-event-item-body { flex: 1; min-width: 0; }

@@ -7,11 +7,7 @@ import './Dashboard.css'
 
 const LEVEL_ORDER = ['beginner', 'intermediate', 'advanced']
 
-const LEVEL_COLOR = {
-  beginner:     '#2e7d32',
-  intermediate: '#e65100',
-  advanced:     '#6a1b9a',
-}
+const HUES = ['sky', 'mint', 'amber', 'lilac', 'rose', 'teal', 'slate', 'sand']
 
 export default function Dashboard({ user }) {
   const [history,   setHistory]   = useState([])
@@ -72,13 +68,7 @@ export default function Dashboard({ user }) {
   if (loading) {
     return (
       <div className="page-content">
-        <div style={{
-          textAlign: 'center',
-          padding: '60px 0',
-          color: '#094570',
-          fontFamily: 'Amiri, serif',
-          fontSize: '1.5rem',
-        }}>
+        <div className="dash-loading">
           سُؤَال
         </div>
       </div>
@@ -87,7 +77,7 @@ export default function Dashboard({ user }) {
 
   return (
     <div className="page-content dashboard-page">
-      <h1 className="page-title">Dashboard</h1>
+      <h1 className="page-title">Journey</h1>
       <p className="page-subtitle">لَوْحَةُ المُتَابَعَة — Your learning progress</p>
 
       {/* ── Level card ─────────────────────────────────────── */}
@@ -95,7 +85,7 @@ export default function Dashboard({ user }) {
         <div className="dash-level-header">
           <div>
             <p className="dash-label">Current Level</p>
-            <p className="dash-level-name" style={{ color: LEVEL_COLOR[currentLevel] }}>
+            <p className={`dash-level-name dash-tone--${currentLevel}`}>
               {currentLevel.charAt(0).toUpperCase() + currentLevel.slice(1)}
             </p>
           </div>
@@ -103,8 +93,7 @@ export default function Dashboard({ user }) {
             {LEVEL_ORDER.map((lv, i) => (
               <div
                 key={lv}
-                className={`dash-level-dot${i <= levelIndex ? ' dash-level-dot--active' : ''}`}
-                style={i <= levelIndex ? { background: LEVEL_COLOR[lv] } : {}}
+                className={`dash-level-dot${i <= levelIndex ? ` dash-level-dot--active dash-level-dot--${lv}` : ''}`}
                 title={lv}
               />
             ))}
@@ -121,11 +110,8 @@ export default function Dashboard({ user }) {
             </p>
             <div className="dash-progress-bar">
               <div
-                className="dash-progress-fill"
-                style={{
-                  width: `${levelProgress}%`,
-                  background: LEVEL_COLOR[currentLevel],
-                }}
+                className={`dash-progress-fill dash-fill--${currentLevel}`}
+                style={{ width: `${levelProgress}%` }}
               />
             </div>
             <p className="dash-progress-label">
@@ -135,7 +121,7 @@ export default function Dashboard({ user }) {
         )}
 
         {levelIndex === LEVEL_ORDER.length - 1 && (
-          <p className="dash-unlock-hint" style={{ color: '#6a1b9a' }}>
+          <p className="dash-unlock-hint dash-unlock-hint--adv">
             Advanced level unlocked — all content available
           </p>
         )}
@@ -148,16 +134,13 @@ export default function Dashboard({ user }) {
           <p className="dash-stat-label">Quizzes Taken</p>
         </div>
         <div className="dash-stat-card card">
-          <p
-            className="dash-stat-value"
-            style={{ color: avgScore >= 70 ? '#2e7d32' : '#c0392b' }}
-          >
+          <p className={`dash-stat-value ${totalQuizzes > 0 ? (avgScore >= 70 ? 'dash-ok' : 'dash-bad') : ''}`}>
             {totalQuizzes > 0 ? `${avgScore}%` : '—'}
           </p>
           <p className="dash-stat-label">Average Score</p>
         </div>
         <div className="dash-stat-card card">
-          <p className="dash-stat-value" style={{ color: '#094570' }}>
+          <p className="dash-stat-value dash-stat-value--navy">
             {totalQuizzes > 0 ? `${bestScore}%` : '—'}
           </p>
           <p className="dash-stat-label">Best Score</p>
@@ -168,13 +151,13 @@ export default function Dashboard({ user }) {
       <div className="dash-section">
         <h2 className="dash-section-title">By Discipline</h2>
         <div className="dash-discipline-list">
-          {byDiscipline.map(d => (
+          {byDiscipline.map((d, i) => (
             <Link
               key={d.id}
               to={`/discipline/${d.id}`}
               className="dash-disc-row card"
             >
-              <span className="dash-disc-icon">{DISCIPLINE_ICONS[d.icon]}</span>
+              <span className={`dash-disc-icon dash-disc-icon--${HUES[i % HUES.length]}`}>{DISCIPLINE_ICONS[d.icon]}</span>
               <div className="dash-disc-info">
                 <span className="dash-disc-name">{d.name}</span>
                 <span className="dash-disc-arabic arabic">{d.arabicName}</span>
@@ -182,10 +165,7 @@ export default function Dashboard({ user }) {
               <div className="dash-disc-stats">
                 {d.avg !== null ? (
                   <>
-                    <span
-                      className="dash-disc-avg"
-                      style={{ color: d.avg >= 70 ? '#2e7d32' : '#c0392b' }}
-                    >
+                    <span className={`dash-disc-avg ${d.avg >= 70 ? 'dash-ok' : 'dash-bad'}`}>
                       {d.avg}%
                     </span>
                     <span className="dash-disc-count">
@@ -205,13 +185,9 @@ export default function Dashboard({ user }) {
       <div className="dash-section">
         <h2 className="dash-section-title">Recent Quizzes</h2>
         {recent.length === 0 ? (
-          <div className="card dash-empty-quizzes" style={{ padding: '24px', textAlign: 'center' }}>
-            <p style={{ margin: 0 }}>No quizzes yet.</p>
-            <Link
-              to="/quiz"
-              className="btn btn-primary"
-              style={{ marginTop: 14, display: 'inline-block' }}
-            >
+          <div className="card dash-empty-quizzes">
+            <p className="dash-empty-text">No quizzes yet.</p>
+            <Link to="/quiz" className="btn btn-primary dash-empty-btn">
               Take your first quiz →
             </Link>
           </div>
@@ -224,7 +200,7 @@ export default function Dashboard({ user }) {
               })
               return (
                 <div key={i} className="dash-recent-row card">
-                  <span className="dash-recent-icon">
+                  <span className="dash-recent-icon dash-disc-icon--sky">
                     {disc ? DISCIPLINE_ICONS[disc.icon] : DISCIPLINE_ICONS.tafseer}
                   </span>
                   <div className="dash-recent-info">
@@ -232,16 +208,10 @@ export default function Dashboard({ user }) {
                     <span className="dash-recent-date">{date}</span>
                   </div>
                   <div className="dash-recent-score-wrap">
-                    <span
-                      className="dash-recent-score"
-                      style={{ color: r.percentage >= 70 ? '#2e7d32' : '#c0392b' }}
-                    >
+                    <span className={`dash-recent-score ${r.percentage >= 70 ? 'dash-ok' : 'dash-bad'}`}>
                       {r.score}/{r.total}
                     </span>
-                    <span
-                      className="dash-recent-pct"
-                      style={{ color: r.percentage >= 70 ? '#2e7d32' : '#c0392b' }}
-                    >
+                    <span className={`dash-recent-pct ${r.percentage >= 70 ? 'dash-ok' : 'dash-bad'}`}>
                       {r.percentage}%
                     </span>
                   </div>

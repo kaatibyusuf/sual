@@ -564,6 +564,8 @@ function buildSession(dueItems, pool, collection, mode = 'mixed') {
   })
 }
 
+const HIFDH_TONES = ['sky', 'mint', 'amber', 'lilac', 'rose', 'teal']
+
 export default function Hifdh({ user = null }) {
   const [collectionId, setCollectionId] = useState(null)
   const collection = useMemo(
@@ -1021,10 +1023,61 @@ export default function Hifdh({ user = null }) {
   }
 
   if (!collection) {
+    let totalDue = 0, totalItems = 0, totalStrong = 0, totalLearning = 0, bestId = null, bestDue = -1
+    COLLECTIONS.forEach(c => {
+      const p = allProgress[c.id] || {}
+      const d = c.items.filter(it => isDue(p[it.key])).length
+      totalDue += d
+      totalItems += c.items.length
+      c.items.forEach(it => {
+        const e = p[it.key]
+        if (e && e.box >= 3) totalStrong++
+        else if (e) totalLearning++
+      })
+      if (d > bestDue) { bestDue = d; bestId = c.id }
+    })
+    const totalNew = totalItems - totalStrong - totalLearning
+    const pct = n => (totalItems ? (n / totalItems) * 100 : 0)
+    const minutes = Math.max(1, Math.round(totalDue / 2))
     return (
       <div className="page-content hifdh-page">
-        <h1 className="page-title">Hifdh Simulator</h1>
-        <p className="page-subtitle">مُحَاكِي الحِفْظ — Choose what to guard today</p>
+        <h1 className="hifdh-heading">Hifdh</h1>
+
+        <div className="hifdh-review">
+          <div className="hifdh-review-top">
+            <div className="hifdh-review-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2" /><path d="M20 4v5h-5M4 20v-5h5" /></svg>
+            </div>
+            <div className="hifdh-review-text">
+              <div className="hifdh-review-title">Today's review</div>
+              <div className="hifdh-review-sub">{totalDue > 0 ? `${totalDue} due · about ${minutes} minute${minutes === 1 ? '' : 's'}` : 'Nothing due. Come back tomorrow.'}</div>
+            </div>
+          </div>
+          {bestId && totalDue > 0 && (
+            <button className="hifdh-review-btn" onClick={() => openCollection(bestId)}>
+              Start review
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            </button>
+          )}
+        </div>
+
+        <div className="hifdh-strength">
+          <div className="hifdh-strength-head">
+            <div className="hifdh-strength-title">Memory strength</div>
+            <div className="hifdh-strength-count">{totalItems} items</div>
+          </div>
+          <div className="hifdh-strength-bar" aria-hidden="true">
+            <span className="hifdh-strength-seg hifdh-strength-seg--new" style={{ width: `${pct(totalNew)}%` }} />
+            <span className="hifdh-strength-seg hifdh-strength-seg--learning" style={{ width: `${pct(totalLearning)}%` }} />
+            <span className="hifdh-strength-seg hifdh-strength-seg--strong" style={{ width: `${pct(totalStrong)}%` }} />
+          </div>
+          <div className="hifdh-strength-legend">
+            <span><i className="hifdh-dot hifdh-dot--new" />{totalNew} new</span>
+            <span><i className="hifdh-dot hifdh-dot--learning" />{totalLearning} learning</span>
+            <span><i className="hifdh-dot hifdh-dot--strong" />{totalStrong} strong</span>
+          </div>
+        </div>
+
         <div className="hifdh-collections">
           {COLLECTIONS.map(c => {
             const p = allProgress[c.id] || {}
@@ -1033,16 +1086,20 @@ export default function Hifdh({ user = null }) {
               const e = p[it.key]
               return e && e.box >= 3
             }).length
+            const share = c.total ? (strong / c.total) * 100 : 0
             return (
-              <button key={c.id} className="hifdh-collection-card card" onClick={() => openCollection(c.id)}>
-                <div className="hifdh-collection-icon">{c.icon}</div>
-                <div className="hifdh-collection-body">
-                  <h3 className="hifdh-collection-title">{c.title}</h3>
-                  <p className="hifdh-collection-arabic arabic">{c.arabicTitle}</p>
-                  <p className="hifdh-collection-subtitle">{c.subtitle}</p>
-                  <p className="hifdh-collection-stats">
-                    {strong}/{c.total} strong · {due} due
-                  </p>
+              <button key={c.id} className="hifdh-collection-card" onClick={() => openCollection(c.id)}>
+                <div className="hifdh-collection-row">
+                  <div className="hifdh-collection-body">
+                    <h3 className="hifdh-collection-title">{c.title}</h3>
+                    <p className="hifdh-collection-stats">{strong} of {c.total} strong</p>
+                  </div>
+                  <span className="hifdh-collection-arabic arabic" lang="ar" dir="rtl">{c.arabicTitle}</span>
+                </div>
+                <div className="hifdh-collection-track"><div className="hifdh-collection-fill" style={{ width: `${share}%` }} /></div>
+                <div className="hifdh-collection-foot">
+                  <span className={`hifdh-pill ${due > 0 ? 'hifdh-pill--due' : 'hifdh-pill--ok'}`}>{due > 0 ? `${due} due` : 'All caught up'}</span>
+                  <span className="hifdh-collection-open">Open</span>
                 </div>
               </button>
             )
@@ -1061,11 +1118,11 @@ export default function Hifdh({ user = null }) {
         <h1 className="page-title">{collection.title} Review</h1>
         <div className="hifdh-done card">
           {isPracticeSession && (
-            <p style={{ fontSize: '0.75rem', fontWeight: 700, color: '#e65100', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6 }}>
+            <p style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--hf-warn)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6 }}>
               Practice round — doesn't affect your review schedule
             </p>
           )}
-          <div className="hifdh-done-icon">{strong === total ? '🌟' : '📚'}</div>
+          <div className="hifdh-done-icon">{strong === total ? '✓' : '↻'}</div>
           <h2 className="hifdh-done-title">
             {strong === total ? 'Ma shaa Allah — perfect review' : 'Review complete'}
           </h2>
@@ -1140,7 +1197,7 @@ export default function Hifdh({ user = null }) {
                 scoped out here rather than silently graded wrong. */}
             {voiceSupported && !typedSubmitted && currentQ.type === 'complete' && (
               <div style={{ marginTop: 10 }}>
-                {voiceError && <p style={{ color: '#c0392b', fontSize: '0.82rem', marginBottom: 6 }}>{voiceError}</p>}
+                {voiceError && <p style={{ color: 'var(--hf-bad)', fontSize: '0.82rem', marginBottom: 6 }}>{voiceError}</p>}
 
                 {hasRecording ? (
                   // Reviewing a stopped take before it's scored — this
@@ -1148,11 +1205,11 @@ export default function Hifdh({ user = null }) {
                   // makes your answer wrong": a flubbed attempt is
                   // discarded here, never submitted, never scored.
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                    <p style={{ fontSize: '0.82rem', color: '#4a6080', width: '100%', margin: 0 }}>
+                    <p style={{ fontSize: '0.82rem', color: 'var(--hf-text2)', width: '100%', margin: 0 }}>
                       Recording ready. Not happy with it? Re-record instead of submitting.
                     </p>
                     {liveTranscript && (
-                      <p className="arabic" style={{ fontSize: '0.85rem', color: '#8a9ab0', width: '100%', margin: '0 0 4px' }}>
+                      <p className="arabic" style={{ fontSize: '0.85rem', color: 'var(--hf-text2)', width: '100%', margin: '0 0 4px' }}>
                         Rough preview: {liveTranscript}
                       </p>
                     )}
@@ -1173,12 +1230,12 @@ export default function Hifdh({ user = null }) {
                       {isRecording ? '⏹ Stop Recording' : '🎤 Recite Instead'}
                     </button>
                     {isRecording && liveSupported && (
-                      <p className="arabic" style={{ fontSize: '0.95rem', color: '#094570', marginTop: 8, minHeight: '1.4em' }}>
+                      <p className="arabic" style={{ fontSize: '0.95rem', color: 'var(--hf-navy)', marginTop: 8, minHeight: '1.4em' }}>
                         {liveTranscript || '…'}
                       </p>
                     )}
                     {isRecording && !liveSupported && (
-                      <p style={{ fontSize: '0.78rem', color: '#8a9ab0', marginTop: 8 }}>
+                      <p style={{ fontSize: '0.78rem', color: 'var(--hf-text2)', marginTop: 8 }}>
                         Listening… (live preview isn't available in this browser, but recording and checking still work)
                       </p>
                     )}
@@ -1188,7 +1245,7 @@ export default function Hifdh({ user = null }) {
             )}
 
             {currentQ.type === 'backward' && !typedSubmitted && (
-              <p style={{ fontSize: '0.78rem', color: '#8a9ab0', marginTop: 8 }}>
+              <p style={{ fontSize: '0.78rem', color: 'var(--hf-text2)', marginTop: 8 }}>
                 Type only — order matters here, so voice recitation isn't checked for this drill yet.
               </p>
             )}
@@ -1220,14 +1277,14 @@ export default function Hifdh({ user = null }) {
                         {correctDiff.map((d, idx) => (
                           <span
                             key={idx}
-                            style={d.matched ? undefined : { color: '#c0392b', fontWeight: 700, textDecoration: 'underline' }}
+                            style={d.matched ? undefined : { color: 'var(--hf-bad)', fontWeight: 700, textDecoration: 'underline' }}
                           >
                             {d.word}{idx < correctDiff.length - 1 ? ' ' : ''}
                           </span>
                         ))}
                       </p>
                       {extraCount > 0 && (
-                        <p style={{ fontSize: '0.78rem', color: '#8a9ab0', marginTop: 4 }}>
+                        <p style={{ fontSize: '0.78rem', color: 'var(--hf-text2)', marginTop: 4 }}>
                           Underlined words above are the ones you missed. You also {voiceResult ? 'said' : 'typed'} {extraCount} word{extraCount === 1 ? '' : 's'} that {extraCount === 1 ? "isn't" : "aren't"} part of this passage.
                         </p>
                       )}
@@ -1235,7 +1292,7 @@ export default function Hifdh({ user = null }) {
                   )
                 })()}
                 {voiceResult && (
-                  <p style={{ fontSize: '0.8rem', color: '#8a9ab0', marginTop: 6 }}>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--hf-text2)', marginTop: 6 }}>
                     Heard: <span className="arabic">{voiceResult.transcript}</span>
                   </p>
                 )}
@@ -1256,9 +1313,9 @@ export default function Hifdh({ user = null }) {
                     style={{
                       padding: '10px 14px',
                       borderRadius: 10,
-                      border: '2px solid #c8d8e8',
-                      background: used ? '#f0f4f8' : '#ffffff',
-                      color: used ? '#a8b8c8' : '#0d1b2a',
+                      border: '2px solid var(--hf-border)',
+                      background: used ? 'var(--hf-surface2)' : 'var(--hf-surface)',
+                      color: used ? 'var(--hf-text2)' : 'var(--hf-text)',
                       fontSize: '0.95rem',
                       opacity: used ? 0.5 : 1,
                       cursor: used || orderSubmitted ? 'default' : 'pointer',
@@ -1270,21 +1327,21 @@ export default function Hifdh({ user = null }) {
               })}
             </div>
 
-            <p style={{ fontSize: '0.78rem', fontWeight: 700, color: '#4a6080', marginBottom: 6 }}>
+            <p style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--hf-text2)', marginBottom: 6 }}>
               Your order:
             </p>
             <div style={{
               display: 'flex', flexWrap: 'wrap', gap: 8, minHeight: 44,
-              padding: 10, border: '1.5px dashed #c8d8e8', borderRadius: 10, marginBottom: 10,
+              padding: 10, border: '1.5px dashed var(--hf-border)', borderRadius: 10, marginBottom: 10,
             }}>
               {orderPicked.length === 0 && (
-                <span style={{ color: '#a8b8c8', fontSize: '0.85rem' }}>Tap pieces above, in order</span>
+                <span style={{ color: 'var(--hf-text2)', fontSize: '0.85rem' }}>Tap pieces above, in order</span>
               )}
               {orderPicked.map((id, i) => {
                 const piece = currentQ.pieces.find(p => p.id === id)
                 return (
                   <span key={id} className="arabic" style={{
-                    padding: '6px 10px', borderRadius: 8, background: '#094570', color: '#ffffff', fontSize: '0.85rem',
+                    padding: '6px 10px', borderRadius: 8, background: 'var(--hf-navy)', color: 'var(--hf-on-navy)', fontSize: '0.85rem',
                   }}>
                     {i + 1}. {piece?.text}
                   </span>
@@ -1310,7 +1367,7 @@ export default function Hifdh({ user = null }) {
                 <p>{orderCorrect ? 'Correct order!' : 'Not quite. Here is what you tapped, and the correct order below it:'}</p>
                 {!orderCorrect && (
                   <>
-                    <p style={{ fontSize: '0.78rem', fontWeight: 700, color: '#4a6080', marginTop: 8, marginBottom: 4 }}>
+                    <p style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--hf-text2)', marginTop: 8, marginBottom: 4 }}>
                       Your order (right position in green, wrong in red):
                     </p>
                     <div style={{ marginBottom: 10 }}>
@@ -1321,14 +1378,14 @@ export default function Hifdh({ user = null }) {
                           <p
                             key={id}
                             className="arabic hifdh-typed-answer"
-                            style={{ margin: '2px 0', color: rightSpot ? '#2e7d32' : '#c0392b', fontWeight: rightSpot ? 400 : 700 }}
+                            style={{ margin: '2px 0', color: rightSpot ? 'var(--hf-ok)' : 'var(--hf-bad)', fontWeight: rightSpot ? 400 : 700 }}
                           >
                             {i + 1}. {piece?.text}
                           </p>
                         )
                       })}
                     </div>
-                    <p style={{ fontSize: '0.78rem', fontWeight: 700, color: '#4a6080', marginBottom: 4 }}>
+                    <p style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--hf-text2)', marginBottom: 4 }}>
                       Correct order:
                     </p>
                     <div>
@@ -1398,13 +1455,13 @@ export default function Hifdh({ user = null }) {
           <span className="hifdh-stat-label">{collection.itemNounPlural} loaded</span>
         </div>
         <div className="hifdh-stat card">
-          <span className="hifdh-stat-value" style={{ color: dueItems.length > 0 ? '#e65100' : '#2e7d32' }}>
+          <span className="hifdh-stat-value" style={{ color: dueItems.length > 0 ? 'var(--hf-warn)' : 'var(--hf-ok)' }}>
             {dueItems.length}
           </span>
           <span className="hifdh-stat-label">Due for review</span>
         </div>
         <div className="hifdh-stat card">
-          <span className="hifdh-stat-value" style={{ color: '#2e7d32' }}>
+          <span className="hifdh-stat-value" style={{ color: 'var(--hf-ok)' }}>
             {scopedItems.filter(it => strengthOf(progress, it.key) === 'strong').length}
           </span>
           <span className="hifdh-stat-label">Strong</span>
@@ -1441,7 +1498,7 @@ export default function Hifdh({ user = null }) {
           return (
             <div className="card" style={{ padding: '18px 20px', marginBottom: 20 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8, flexWrap: 'wrap', gap: 8 }}>
-                <p style={{ fontSize: '0.85rem', fontWeight: 700, color: '#094570' }}>
+                <p style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--hf-navy)' }}>
                   {isUnrestricted
                     ? 'Reviewing everything — scope not set yet'
                     : `${scopeCount} of ${collection.items.length} surahs marked memorized`}
@@ -1449,7 +1506,7 @@ export default function Hifdh({ user = null }) {
                 {!isUnrestricted && (
                   <button
                     onClick={() => persistScopeSet(null)}
-                    style={{ fontSize: '0.75rem', color: '#8a9ab0', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline' }}
+                    style={{ fontSize: '0.75rem', color: 'var(--hf-text2)', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline' }}
                   >
                     Reset — review everything
                   </button>
@@ -1469,9 +1526,9 @@ export default function Hifdh({ user = null }) {
                       style={{
                         padding: '6px 10px',
                         borderRadius: 8,
-                        border: filled ? '2px solid #2e7d32' : '2px solid #c8d8e8',
-                        background: filled ? '#eaf5ea' : '#f5f8fb',
-                        color: filled ? '#2e7d32' : '#6a8090',
+                        border: filled ? '2px solid var(--hf-ok)' : '2px solid var(--hf-border)',
+                        background: filled ? 'var(--hf-ok-bg)' : 'var(--hf-surface2)',
+                        color: filled ? 'var(--hf-ok)' : 'var(--hf-text2)',
                         fontWeight: 700,
                         fontSize: '0.78rem',
                         cursor: 'pointer',
@@ -1482,7 +1539,7 @@ export default function Hifdh({ user = null }) {
                   )
                 })}
               </div>
-              <p style={{ fontSize: '0.78rem', color: '#8a9ab0' }}>
+              <p style={{ fontSize: '0.78rem', color: 'var(--hf-text2)' }}>
                 Tap any Juz you've memorized — any combination, any order. Memorized Juz
                 Amma first? Start there. Reviews and quiz distractors only draw from
                 what's marked.
@@ -1521,10 +1578,10 @@ export default function Hifdh({ user = null }) {
         return (
           <div className="card" style={{ padding: '18px 20px', marginBottom: 20 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 }}>
-              <p style={{ fontSize: '0.85rem', fontWeight: 700, color: '#094570' }}>
+              <p style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--hf-navy)' }}>
                 Quick-fill up to: <span style={{ fontWeight: 800 }}>{label}</span>
               </p>
-              <p style={{ fontSize: '0.78rem', color: '#8a9ab0' }}>
+              <p style={{ fontSize: '0.78rem', color: 'var(--hf-text2)' }}>
                 {scopeCount} of {collection.items.length} in scope
               </p>
             </div>
@@ -1545,7 +1602,7 @@ export default function Hifdh({ user = null }) {
               style={{ width: '100%', marginBottom: 16 }}
             />
 
-            <p style={{ fontSize: '0.78rem', fontWeight: 700, color: '#4a6080', marginBottom: 8 }}>
+            <p style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--hf-text2)', marginBottom: 8 }}>
               Or tap individual {collection.itemNounPlural} — any combination, any order, same as the Qur'an's Juz picker:
             </p>
             {chipGroups.map(group => {
@@ -1555,12 +1612,12 @@ export default function Hifdh({ user = null }) {
                 <div key={group.chapter ?? 'flat'} style={{ marginBottom: 12 }}>
                   {group.chapter && (
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 4 }}>
-                      <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#0d1b2a' }}>
+                      <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--hf-text)' }}>
                         {prettifyChapterSlug(group.chapter)}
                       </span>
                       <button
                         onClick={() => toggleItemKeys(groupKeys, !groupFilled)}
-                        style={{ fontSize: '0.72rem', color: '#094570', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline' }}
+                        style={{ fontSize: '0.72rem', color: 'var(--hf-navy)', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline' }}
                       >
                         {groupFilled ? 'Clear chapter' : 'Mark whole chapter'}
                       </button>
@@ -1578,9 +1635,9 @@ export default function Hifdh({ user = null }) {
                             minWidth: 30,
                             padding: '4px 7px',
                             borderRadius: 7,
-                            border: filled ? '2px solid #2e7d32' : '2px solid #c8d8e8',
-                            background: filled ? '#eaf5ea' : '#f5f8fb',
-                            color: filled ? '#2e7d32' : '#6a8090',
+                            border: filled ? '2px solid var(--hf-ok)' : '2px solid var(--hf-border)',
+                            background: filled ? 'var(--hf-ok-bg)' : 'var(--hf-surface2)',
+                            color: filled ? 'var(--hf-ok)' : 'var(--hf-text2)',
                             fontWeight: 700,
                             fontSize: '0.7rem',
                             cursor: 'pointer',
@@ -1595,7 +1652,7 @@ export default function Hifdh({ user = null }) {
               )
             })}
 
-            <p style={{ fontSize: '0.78rem', color: '#8a9ab0', marginTop: 6 }}>
+            <p style={{ fontSize: '0.78rem', color: 'var(--hf-text2)', marginTop: 6 }}>
               Reviews, distractors, and the map below only draw from what's in scope.
             </p>
           </div>
@@ -1604,7 +1661,7 @@ export default function Hifdh({ user = null }) {
 
       {dueItems.length > 0 && (
         <div className="card" style={{ padding: '16px 18px', marginBottom: 14 }}>
-          <p style={{ fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#4a6080', marginBottom: 10 }}>
+          <p style={{ fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--hf-text2)', marginBottom: 10 }}>
             Review Mode
           </p>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -1619,9 +1676,9 @@ export default function Hifdh({ user = null }) {
                     flex: '1 1 140px',
                     padding: '10px 14px',
                     borderRadius: 10,
-                    border: active ? '2px solid #094570' : '2px solid #c8d8e8',
-                    background: active ? '#ffffff' : '#f5f8fb',
-                    color: active ? '#094570' : '#6a8090',
+                    border: active ? '2px solid var(--hf-navy)' : '2px solid var(--hf-border)',
+                    background: active ? 'var(--hf-surface)' : 'var(--hf-surface2)',
+                    color: active ? 'var(--hf-navy)' : 'var(--hf-text2)',
                     fontWeight: 700,
                     fontSize: '0.82rem',
                     cursor: 'pointer',
@@ -1632,7 +1689,7 @@ export default function Hifdh({ user = null }) {
               )
             })}
           </div>
-          <p style={{ fontSize: '0.78rem', color: '#8a9ab0', marginTop: 8 }}>
+          <p style={{ fontSize: '0.78rem', color: 'var(--hf-text2)', marginTop: 8 }}>
             {SESSION_MODES[sessionMode].desc(collection)}
           </p>
         </div>

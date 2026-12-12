@@ -46,6 +46,18 @@ const COUNTRIES = [
   'Uzbekistan', 'Vanuatu', 'Vatican City', 'Venezuela', 'Vietnam', 'Yemen', 'Zambia', 'Zimbabwe',
 ]
 
+// Whole years between a YYYY-MM-DD birth date and today, or null if the
+// date is empty or not a sensible age.
+function ageFromDob(dob) {
+  if (!dob) return null
+  const [y, m, d] = dob.split('-').map(Number)
+  if (!y || !m || !d) return null
+  const now = new Date()
+  let age = now.getFullYear() - y
+  if (now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d)) age -= 1
+  return age >= 1 && age <= 120 ? age : null
+}
+
 // Today's date in YYYY-MM-DD, for capping the date-of-birth input so
 // nobody can pick a birthdate in the future.
 const TODAY_STR = new Date().toISOString().slice(0, 10)
@@ -181,14 +193,21 @@ export default function Auth({ onAuth }) {
     setManualReferralCode(value)
   }
 
+  // Enter in any text field submits the form, like a normal sign-in page.
+  const handleEnterKey = (e) => {
+    if (e.key !== 'Enter' || e.target.tagName !== 'INPUT' || loading) return
+    if (mode === 'signup' && confirmPassword.length > 0 && password !== confirmPassword) return
+    e.preventDefault()
+    if (mode === 'signin') handleSignIn()
+    else handleSignUp()
+  }
+
   const passwordsMismatch =
     mode === 'signup' && confirmPassword.length > 0 && password !== confirmPassword
 
   return (
     <div className="auth-page">
-      <div className="auth-bg-arabic" aria-hidden="true">سُؤَال</div>
-
-      <div className="auth-card">
+      <div className="auth-card" onKeyDown={handleEnterKey}>
         <div className="auth-logo">
           <span className="auth-logo-arabic arabic">سُؤَال</span>
           <span className="auth-logo-latin">SUAL</span>
@@ -296,7 +315,12 @@ export default function Auth({ onAuth }) {
                   className="auth-input"
                   value={dateOfBirth}
                   max={TODAY_STR}
-                  onChange={e => setDateOfBirth(e.target.value)}
+                  onChange={e => {
+                    setDateOfBirth(e.target.value)
+                    // Fill the age from the birth date; it stays editable.
+                    const computed = ageFromDob(e.target.value)
+                    if (computed !== null) setAge(String(computed))
+                  }}
                 />
               </div>
 

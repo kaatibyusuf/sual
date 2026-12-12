@@ -1,9 +1,12 @@
-import React, { useState, useCallback, useEffect, useMemo } from 'react'
+import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { DISCIPLINES, QUIZ_QUESTIONS, BEGINNER_DISCIPLINE_IDS } from '../data/knowledge.js'
 import { useSearchParams, Link } from 'react-router-dom'
 import { DISCIPLINE_ICONS } from '../components/disciplineIcons.jsx'
 import { supabase } from '../lib/supabase.js'
 import { useAccessibility } from '../accessibility/AccessibilityContext.jsx'
+import { copyText } from '../lib/copyText.js'
+import { cardIdFor, isCardSaved, toggleSavedCard } from '../lib/savedCards.js'
+import { useStreakActivityDates, computeStreakFromDates } from '../lib/streakActivity.js'
 import './Quiz.css'
 import {
   INTERMEDIATE_QUIZ,
@@ -138,9 +141,17 @@ const loadSavedProgress = (quizKey) => {
   }
 }
 
+const ACTIVE_QUIZ_KEY = 'sual-quiz-active'
+
+function formatTime(ms) {
+  const total = Math.max(0, Math.round(ms / 1000))
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
+}
+
 const clearProgress = (quizKey) => {
   try {
     localStorage.removeItem(`sual-quiz-progress-${quizKey}`)
+    localStorage.removeItem(ACTIVE_QUIZ_KEY)
   } catch {}
 }
 
@@ -193,17 +204,13 @@ function buildQuizPool(disciplineId, level = 'beginner') {
   const intermediate = INTERMEDIATE_QUIZ_ALL
   const advanced     = ADVANCED_QUIZ_ALL
 
+  // Every question is tagged with its discipline, so a mixed quiz can show
+  // a per-topic breakdown at the end.
+  const tag = (list, id) => (Array.isArray(list) ? list.map(q => ({ ...q, discipline: q.discipline || id })) : [])
+  const source = level === 'advanced' ? advanced : level === 'intermediate' ? intermediate : beginner
   const pool = disciplineId && disciplineId !== 'mixed'
-    ? level === 'advanced'
-      ? (advanced[disciplineId] || [])
-      : level === 'intermediate'
-        ? (intermediate[disciplineId] || [])
-        : (beginner[disciplineId] || [])
-    : level === 'advanced'
-      ? Object.values(advanced).flat()
-      : level === 'intermediate'
-        ? Object.values(intermediate).flat()
-        : Object.values(beginner).flat()
+    ? tag(source[disciplineId], disciplineId)
+    : Object.entries(source).flatMap(([id, list]) => tag(list, id))
 
   // FIX: some discipline/level combinations resolve to a truthy but
   // non-array value (a data-shape mismatch in one of the imported
@@ -243,6 +250,13 @@ export default function Quiz({ user, userLevel = 'beginner' }) {
 
   const [noQuestionsMsg, setNoQuestionsMsg] = useState(null)
   const [savedProgress,  setSavedProgress]  = useState(null)
+  const [showReview,     setShowReview]     = useState(false)
+  const [elapsedMs,      setElapsedMs]      = useState(0)
+  const [speaking,       setSpeaking]       = useState(false)
+  const [savedTick,      setSavedTick]      = useState(0) // re-reads the saved-cards store after a toggle
+  const [shareNote,      setShareNote]      = useState('')
+  const timer = useRef({ start: Date.now(), base: 0 })
+  const { activeDateStrings } = useStreakActivityDates(user)
 
   useEffect(() => {
     if (phase !== 'select') return
@@ -253,8 +267,41 @@ export default function Quiz({ user, userLevel = 'beginner' }) {
   useEffect(() => {
     if (phase !== 'active' || questions.length === 0) return
     const quizKey = `${selectedDiscipline}-${selectedLevel}`
-    saveProgress(quizKey, { questionIndex: currentIdx, answers, questions, score, chosen, revealed })
+    saveProgress(quizKey, {
+      questionIndex: currentIdx, answers, questions, score, chosen, revealed,
+      elapsedMs: timer.current.base + (Date.now() - timer.current.start),
+    })
+    // Remember which quiz is in flight, so a page refresh (pull-to-refresh,
+    // the OS reclaiming the tab) drops the person back into it.
+    try {
+      localStorage.setItem(ACTIVE_QUIZ_KEY, JSON.stringify({ discipline: selectedDiscipline, level: selectedLevel }))
+    } catch {}
   }, [phase, currentIdx, answers, score, chosen, revealed, questions, selectedDiscipline, selectedLevel])
+
+  // On a fresh load with no explicit ?discipline link, pick the quiz back up
+  // where it was left instead of landing on the select screen.
+  useEffect(() => {
+    if (searchParams.get('discipline')) return
+    try {
+      const active = JSON.parse(localStorage.getItem(ACTIVE_QUIZ_KEY) || 'null')
+      if (!active?.discipline || !active?.level) return
+      const saved = loadSavedProgress(`${active.discipline}-${active.level}`)
+      if (!saved || !Array.isArray(saved.questions) || saved.questions.length === 0) {
+        localStorage.removeItem(ACTIVE_QUIZ_KEY)
+        return
+      }
+      setSelectedDiscipline(active.discipline)
+      setSelectedLevel(active.level)
+      setQuestions(saved.questions)
+      setCurrentIdx(saved.questionIndex)
+      setAnswers(saved.answers)
+      setScore(saved.score)
+      setChosen(saved.chosen)
+      setRevealed(saved.revealed)
+      timer.current = { start: Date.now(), base: saved.elapsedMs || 0 }
+      setPhase('active')
+    } catch {}
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const beginQuizWith = useCallback((disciplineId, level) => {
     const pool = buildQuizPool(disciplineId, level)
@@ -282,6 +329,8 @@ export default function Quiz({ user, userLevel = 'beginner' }) {
     setCoinsEarned(0)
     setMerchCodeUnlocked(null)
     setSaveError(null)
+    setShowReview(false)
+    timer.current = { start: Date.now(), base: 0 }
     setPhase('active')
   }, [])
 
@@ -297,10 +346,72 @@ export default function Quiz({ user, userLevel = 'beginner' }) {
     setScore(savedProgress.score)
     setChosen(savedProgress.chosen)
     setRevealed(savedProgress.revealed)
+    timer.current = { start: Date.now(), base: savedProgress.elapsedMs || 0 }
     setUnlockMsg(null)
     setNoQuestionsMsg(null)
     setPhase('active')
   }, [savedProgress])
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return undefined
+    window.speechSynthesis.cancel()
+    setSpeaking(false)
+    return () => window.speechSynthesis.cancel()
+  }, [currentIdx, phase])
+
+  // X on the question screen: back to the picker. The attempt stays saved,
+  // so the picker offers Resume; the auto-resume pointer is cleared so a
+  // refresh does not drag the person back in against their will.
+  const closeQuiz = () => {
+    try { localStorage.removeItem(ACTIVE_QUIZ_KEY) } catch {}
+    setPhase('select')
+  }
+
+  const speechAvailable = typeof window !== 'undefined' && 'speechSynthesis' in window
+
+  const toggleListen = (q) => {
+    if (!speechAvailable) return
+    if (speaking) {
+      window.speechSynthesis.cancel()
+      setSpeaking(false)
+      return
+    }
+    const text = `${q.question}. The answer: ${q.options[q.correct]}. ${q.explanation || ''}`
+    const utter = new SpeechSynthesisUtterance(text)
+    utter.lang = 'en-US'
+    utter.onend = () => setSpeaking(false)
+    utter.onerror = () => setSpeaking(false)
+    window.speechSynthesis.speak(utter)
+    setSpeaking(true)
+  }
+
+  const cardFor = (q) => ({
+    id: cardIdFor(q.question),
+    front: q.question,
+    frontTranslit: '',
+    back: `${q.options[q.correct]}${q.explanation ? `. ${q.explanation}` : ''}`,
+  })
+
+  const toggleSave = (q) => {
+    toggleSavedCard(cardFor(q))
+    setSavedTick(t => t + 1)
+  }
+
+  const shareResult = async (label) => {
+    const text = `I scored ${score}/${questions.length} on a ${label} quiz on Sual.`
+    const url = 'https://app.usesual.com'
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'Sual quiz', text, url })
+        return
+      }
+    } catch (err) {
+      if (err?.name === 'AbortError') return
+    }
+    const ok = await copyText(`${text} ${url}`)
+    setShareNote(ok ? 'Copied to your clipboard.' : 'Could not copy. Please share it manually.')
+    setTimeout(() => setShareNote(''), 2500)
+  }
 
   const discardSavedProgress = useCallback(() => {
     const quizKey = `${selectedDiscipline}-${selectedLevel}`
@@ -419,10 +530,12 @@ export default function Quiz({ user, userLevel = 'beginner' }) {
       correct:     q.correct,
       explanation: q.explanation,
       options:     q.options,
+      discipline:  q.discipline,
     }]
     setAnswers(newAnswers)
 
     if (currentIdx + 1 >= questions.length) {
+      setElapsedMs(timer.current.base + (Date.now() - timer.current.start))
       saveScore(score, questions.length)
       clearProgress(`${selectedDiscipline}-${selectedLevel}`)
       setPhase('result')
@@ -454,10 +567,10 @@ export default function Quiz({ user, userLevel = 'beginner' }) {
 
   const scorePercent = questions.length > 0 ? Math.round((score / questions.length) * 100) : 0
   const scoreMsg = () => {
-    if (scorePercent >= 90) return { msg: 'Excellent! ممتاز',               color: '#0a7c4e' }
-    if (scorePercent >= 70) return { msg: 'Well done! أحسنتَ',              color: '#2e7d9e' }
-    if (scorePercent >= 50) return { msg: 'Good effort! جيد',               color: '#b06d00' }
-    return                         { msg: 'Keep studying! استمر في الدراسة', color: '#c0392b' }
+    if (scorePercent >= 90) return { msg: 'Excellent! ممتاز',               tone: 'great' }
+    if (scorePercent >= 70) return { msg: 'Well done! أحسنتَ',              tone: 'good' }
+    if (scorePercent >= 50) return { msg: 'Good effort! جيد',               tone: 'ok' }
+    return                         { msg: 'Keep studying! استمر في الدراسة', tone: 'low' }
   }
 
   if (phase === 'select') {
@@ -498,14 +611,13 @@ export default function Quiz({ user, userLevel = 'beginner' }) {
 
           <div className="quiz-level-row">
             {[
-              { key: 'beginner',     label: 'Beginner',     arabic: 'مُبْتَدِئ',  color: '#2e7d32' },
-              { key: 'intermediate', label: 'Intermediate', arabic: 'مُتَوَسِّط', color: '#e65100', locked: userLevel === 'beginner' },
-              { key: 'advanced',     label: 'Advanced',     arabic: 'مُتَقَدِّم', color: '#6a1b9a', locked: userLevel !== 'advanced' },
+              { key: 'beginner',     label: 'Beginner',     arabic: 'مُبْتَدِئ' },
+              { key: 'intermediate', label: 'Intermediate', arabic: 'مُتَوَسِّط', locked: userLevel === 'beginner' },
+              { key: 'advanced',     label: 'Advanced',     arabic: 'مُتَقَدِّم', locked: userLevel !== 'advanced' },
             ].map(lv => (
               <button
                 key={lv.key}
-                className={`quiz-level-btn ${selectedLevel === lv.key ? 'quiz-level-btn--active' : ''} ${lv.locked ? 'quiz-level-btn--locked' : ''}`}
-                style={selectedLevel === lv.key ? { borderColor: lv.color, color: lv.color } : {}}
+                className={`quiz-level-btn quiz-level-btn--${lv.key} ${selectedLevel === lv.key ? 'quiz-level-btn--active' : ''} ${lv.locked ? 'quiz-level-btn--locked' : ''}`}
                 onClick={() => !lv.locked && setSelectedLevel(lv.key)}
                 title={lv.locked ? 'Complete previous level to unlock' : ''}
                 data-a11y-label={`${lv.label}${lv.locked ? ', locked, complete the previous level to unlock' : ''}`}
@@ -517,21 +629,9 @@ export default function Quiz({ user, userLevel = 'beginner' }) {
           </div>
 
           {savedProgress && (
-            <div className="quiz-select-error" style={{
-              padding: '10px 14px',
-              marginBottom: 12,
-              background: 'rgba(46,125,50,0.08)',
-              border: '1px solid rgba(46,125,50,0.25)',
-              borderRadius: 10,
-              fontSize: '0.85rem',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              gap: 10,
-              flexWrap: 'wrap',
-            }}>
+            <div className="quiz-notice quiz-notice--ok">
               <span>You have an unfinished attempt at question {savedProgress.questionIndex + 1} of {savedProgress.questions.length}.</span>
-              <span style={{ display: 'flex', gap: 8 }}>
+              <span className="quiz-notice-actions">
                 <button className="btn btn-primary" onClick={resumeQuiz}>Resume</button>
                 <button className="btn btn-ghost" onClick={discardSavedProgress}>Discard</button>
               </span>
@@ -539,15 +639,7 @@ export default function Quiz({ user, userLevel = 'beginner' }) {
           )}
 
           {noQuestionsMsg && (
-            <div className="quiz-select-error" style={{
-              padding: '10px 14px',
-              marginBottom: 12,
-              background: 'rgba(231,76,60,0.08)',
-              border: '1px solid rgba(231,76,60,0.25)',
-              borderRadius: 10,
-              color: '#c0392b',
-              fontSize: '0.85rem',
-            }}>
+            <div className="quiz-notice quiz-notice--bad">
               {noQuestionsMsg}
             </div>
           )}
@@ -568,183 +660,290 @@ export default function Quiz({ user, userLevel = 'beginner' }) {
   }
 
   if (phase === 'active') {
-    const q        = questions[currentIdx]
-    const progress = (currentIdx / questions.length) * 100
+    const q       = questions[currentIdx]
+    const info    = discInfo(selectedDiscipline)
+    const done    = currentIdx + (revealed ? 1 : 0)
+    const wasRight = revealed && chosen === q.correct
+    void savedTick // re-render after a save toggle
+    const saved = isCardSaved(cardIdFor(q.question))
+    const evidence = q.evidence || (q.reference ? { arabic: q.arabic, translation: q.translation, reference: q.reference } : null)
+    const levelName = selectedLevel.charAt(0).toUpperCase() + selectedLevel.slice(1)
 
     return (
-      <div className="page-content quiz-page">
-        <div className="quiz-progress-header">
-          <span className="quiz-progress-label">Question {currentIdx + 1} of {questions.length}</span>
-          <span className="quiz-score-badge badge badge-regal">Score: {score}</span>
-        </div>
-        <div className="quiz-progress-bar">
-          <div className="quiz-progress-fill" style={{ width: `${progress}%` }} />
-        </div>
-
-        <div className="quiz-question-card card" data-a11y-label={`Question ${currentIdx + 1} of ${questions.length}: ${q.question}`}>
-          <p className="quiz-question-text">{q.question}</p>
-
-          <div className="quiz-options">
-            {q.options.map((opt, idx) => {
-              let cls = 'quiz-option'
-              let status = ''
-              if (revealed) {
-                if (idx === q.correct) { cls += ' quiz-option--correct'; status = ', correct answer' }
-                else if (idx === chosen && idx !== q.correct) { cls += ' quiz-option--wrong'; status = ', your answer, incorrect' }
-              } else if (chosen === idx) {
-                cls += ' quiz-option--selected'
-              }
-              return (
-                <button
-                  key={idx}
-                  className={cls}
-                  onClick={() => selectAnswer(idx)}
-                  disabled={revealed}
-                  data-a11y-label={`Option ${String.fromCharCode(65 + idx)}: ${opt}${status}`}
-                >
-                  <span className="quiz-option-letter">{String.fromCharCode(65 + idx)}</span>
-                  <span>{opt}</span>
-                </button>
-              )
-            })}
-          </div>
-
-          {revealed && (
-            <div className={`quiz-explanation ${chosen === q.correct ? 'quiz-explanation--correct' : 'quiz-explanation--wrong'}`} data-a11y-label={`Explanation: ${q.explanation}`}>
-              <span className="quiz-explanation-icon">
-                <IconInline name={chosen === q.correct ? 'check' : 'cross'} />
-              </span>
-              <p>{q.explanation}</p>
-            </div>
-          )}
-
-          {revealed && (
-            <div className="quiz-next-row">
-              <button className="btn btn-primary" onClick={nextQuestion}>
-                {currentIdx + 1 < questions.length ? 'Next Question →' : 'See Results →'}
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-    )
-  }
-
-  const { msg, color } = scoreMsg()
-
-  return (
-    <div className="page-content quiz-page">
-      <div className="quiz-result-card card">
-        <div className="quiz-result-header" data-a11y-label={`Quiz complete. Score: ${score} out of ${questions.length}, ${scorePercent} percent. ${msg}`}>
-          <span className="quiz-result-icon"><IconInline name="target" /></span>
-          <h2 className="quiz-result-title">Quiz Complete</h2>
-          <div className="quiz-result-score"  style={{ color }}>{score} / {questions.length}</div>
-          <div className="quiz-result-percent" style={{ color }}>{scorePercent}%</div>
-          <div className="quiz-result-msg">{msg}</div>
-        </div>
-
-        {saveError && (
+      <div className="page-content quiz-page qf-page">
+        <div className="qf-top">
+          <button type="button" className="qf-icon-btn" onClick={closeQuiz} aria-label="Close quiz and return to the picker">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
           <div
-            className="quiz-unlock-banner"
-            style={{
-              background: 'rgba(231,76,60,0.08)',
-              border: '1px solid rgba(231,76,60,0.25)',
-              color: '#c0392b',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 10,
-              flexWrap: 'wrap',
-            }}
-            data-a11y-label={`This quiz was not saved. ${saveError}`}
+            className="qf-segs" role="progressbar" aria-label="Quiz progress"
+            aria-valuemin={0} aria-valuemax={questions.length} aria-valuenow={done}
           >
-            <span><IconInline name="warning" /> This quiz wasn't saved — it won't count toward your quizzes taken or your streak. {saveError}</span>
-            <button className="btn btn-ghost" onClick={retrySave} disabled={retryingSave} style={{ color: '#c0392b', borderColor: 'rgba(231,76,60,0.4)' }}>
-              {retryingSave ? 'Retrying…' : 'Retry Save'}
-            </button>
+            {questions.map((_, i) => (
+              <span key={i} className={`qf-seg ${i < done ? 'qf-seg--on' : ''}`} />
+            ))}
           </div>
-        )}
+          <button
+            type="button" className={`qf-icon-btn ${saved ? 'qf-icon-btn--on' : ''}`}
+            onClick={() => toggleSave(q)} aria-pressed={saved}
+            aria-label={saved ? 'Remove from my cards' : 'Save to my cards'}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v17l-5-4-5 4z" /></svg>
+          </button>
+        </div>
 
-        {coinsEarned > 0 && (
-          <div className="quiz-unlock-banner" data-a11y-label={`You earned ${coinsEarned} coin${coinsEarned !== 1 ? 's' : ''} from this quiz.`}>
-            <IconInline name="coin" /> +{coinsEarned} coin{coinsEarned !== 1 ? 's' : ''} earned
-          </div>
-        )}
+        <div className="qf-meta">
+          <span className="qf-chip">{info.name}</span>
+          <span className="qf-chip qf-chip--soft">{levelName}</span>
+          <span className="qf-count">Question {currentIdx + 1} of {questions.length} · {score} correct</span>
+        </div>
 
-        {merchCodeUnlocked && (
-          <div className="quiz-unlock-banner" data-a11y-label="You have reached 5,000 coins and unlocked a merchandise redemption code.">
-            <IconInline name="sparkle" /> You've reached 5,000 coins! Your redemption code is waiting in your{' '}
-            <Link to="/profile" style={{ textDecoration: 'underline' }}>Profile</Link>.
-          </div>
-        )}
+        <h1 className="qf-question" data-a11y-label={`Question ${currentIdx + 1} of ${questions.length}: ${q.question}`}>{q.question}</h1>
 
-        {unlockMsg && (
-          <div className="quiz-unlock-banner">
-            <IconInline name="sparkle" /> {unlockMsg}
-          </div>
-        )}
-
-        <div className="quiz-review">
-          <h3 className="quiz-review-title">Review</h3>
-          {answers.map((a, i) => {
-            const wasCorrect = a.chosen === a.correct
+        <div className="quiz-options">
+          {q.options.map((opt, idx) => {
+            let cls = 'quiz-option'
+            let status = ''
+            if (revealed) {
+              if (idx === q.correct) { cls += ' quiz-option--correct'; status = ', correct answer' }
+              else if (idx === chosen && idx !== q.correct) { cls += ' quiz-option--wrong'; status = ', your answer, incorrect' }
+            } else if (chosen === idx) {
+              cls += ' quiz-option--selected'
+            }
             return (
-              <div
-                key={i}
-                className={`quiz-review-item ${wasCorrect ? 'quiz-review-item--correct' : 'quiz-review-item--wrong'}`}
-                data-a11y-label={`Question ${i + 1}: ${a.question}. ${wasCorrect ? 'You answered correctly.' : `You answered ${a.options[a.chosen]}, incorrect. Correct answer: ${a.options[a.correct]}.`} ${a.explanation}`}
+              <button
+                key={idx}
+                className={cls}
+                onClick={() => selectAnswer(idx)}
+                disabled={revealed}
+                data-a11y-label={`Option ${String.fromCharCode(65 + idx)}: ${opt}${status}`}
               >
-                <div className="quiz-review-q">
-                  <span className="quiz-review-icon">
-                    <IconInline name={wasCorrect ? 'check' : 'cross'} />
-                  </span>
-                  <strong>Q{i + 1}:</strong> {a.question}
-                </div>
-                <div className="quiz-review-ans">
-                  Your answer: <em className={wasCorrect ? 'correct-text' : 'wrong-text'}>{a.options[a.chosen]}</em>
-                  {!wasCorrect && (
-                    <> &nbsp;|&nbsp; Correct: <em className="correct-text">{a.options[a.correct]}</em></>
-                  )}
-                </div>
-                <div className="quiz-review-exp">{a.explanation}</div>
-              </div>
+                <span className="quiz-option-letter">{String.fromCharCode(65 + idx)}</span>
+                <span>{opt}</span>
+              </button>
             )
           })}
         </div>
 
-        {nextQuizSuggestions.length > 0 && (
-          <div className="quiz-review" style={{ marginTop: 4 }}>
-            <h3 className="quiz-review-title">Next Quiz</h3>
-            <p style={{ fontSize: '0.82rem', color: '#6a8090', marginTop: -8, marginBottom: 14 }}>
-              مَزِيدٌ مِنَ التَّعَلُّم — Keep the momentum going with another discipline.
-            </p>
-            <div className="quiz-discipline-options">
-              {nextQuizSuggestions.map(id => {
-                const info = discInfo(id)
-                return (
-                  <button
-                    key={id}
-                    className="quiz-disc-btn"
-                    onClick={() => beginQuizWith(id, selectedLevel)}
-                    data-a11y-label={`Start a ${info.name} quiz, ${selectedLevel} level`}
-                  >
-                    <span className="quiz-disc-icon"><span className="icon-inline">{info.icon}</span></span>
-                    <span className="quiz-disc-name">{info.name}</span>
-                  </button>
-                )
-              })}
+        {revealed && (
+          <>
+            <div className={`qf-answer ${wasRight ? '' : 'qf-answer--miss'}`}>
+              <div className="qf-eyebrow">{wasRight ? 'CORRECT' : 'CORRECT ANSWER'}</div>
+              <div className="qf-answer-text">{q.options[q.correct]}</div>
             </div>
-          </div>
+            {evidence && (evidence.arabic || evidence.translation || evidence.reference) && (
+              <div className="qf-explain">
+                <div className="qf-eyebrow qf-eyebrow--ink">EVIDENCE</div>
+                {evidence.arabic && <div className="qf-evidence-ar" lang="ar" dir="rtl">{evidence.arabic}</div>}
+                {evidence.translation && <p>{evidence.translation}</p>}
+                {evidence.reference && <span className="qf-chip qf-ref">{evidence.reference}</span>}
+              </div>
+            )}
+            {q.explanation && (
+              <div className="qf-explain" data-a11y-label={`Explanation: ${q.explanation}`}>
+                <div className="qf-eyebrow qf-eyebrow--ink">EXPLANATION</div>
+                <p>{q.explanation}</p>
+              </div>
+            )}
+            <div className="qf-pair">
+              {speechAvailable && (
+                <button type="button" className="qf-secondary" onClick={() => toggleListen(q)} aria-pressed={speaking}>
+                  {speaking ? 'Stop' : 'Listen'}
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2" /><rect x="4" y="14" width="4" height="6" rx="1.5" /><rect x="16" y="14" width="4" height="6" rx="1.5" /></svg>
+                </button>
+              )}
+              <button type="button" className="qf-secondary" onClick={() => toggleSave(q)} aria-pressed={saved}>
+                {saved ? 'Added to cards' : 'Add to cards'}
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="3" /><path d="M7 10h6" /></svg>
+              </button>
+            </div>
+            <button type="button" className="qf-primary" onClick={nextQuestion}>
+              {currentIdx + 1 < questions.length ? 'Next question' : 'See results'}
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            </button>
+          </>
         )}
+      </div>
+    )
+  }
 
-        <div className="quiz-result-actions">
-          <button className="btn btn-primary" onClick={startQuiz}>Retry Quiz</button>
-          <button className="btn btn-ghost"   onClick={() => setPhase('select')}>Change Discipline</button>
-          <Link   to="/dashboard" className="btn btn-ghost">
-            <IconInline name="chart" /> View Dashboard
-          </Link>
+  const { msg, tone } = scoreMsg()
+  const headline = msg.replace(/[\u0600-\u06FF\s]+$/, '').trim()
+  const arabicPart = msg.slice(headline.length).trim()
+  const encouragement = {
+    great: 'Outstanding. You know this material well.',
+    good:  'A solid result. Keep the momentum going.',
+    ok:    'A good start. A second pass will lock it in.',
+    low:   'Every attempt teaches something. Review and try again.',
+  }[tone]
+  const mistakes = answers.filter(a => a.chosen !== a.correct)
+
+  // Per-topic results (shown only when the quiz spanned 2+ disciplines).
+  const byTopic = {}
+  answers.forEach(a => {
+    const id = a.discipline || selectedDiscipline
+    if (!byTopic[id]) byTopic[id] = { right: 0, total: 0 }
+    byTopic[id].total += 1
+    if (a.chosen === a.correct) byTopic[id].right += 1
+  })
+  const topicRows = Object.entries(byTopic).sort((a, b) => b[1].total - a[1].total)
+
+  // Day streak: what the app knew before this quiz, plus today if this
+  // quiz just made today count.
+  const todayKey = new Date().toDateString()
+  const streakBefore = computeStreakFromDates(activeDateStrings)
+  const streakNow = streakBefore.activeDates.has(todayKey) || saveError
+    ? streakBefore.streak
+    : streakBefore.streak + 1
+  const RING_C = 2 * Math.PI * 77
+
+  return (
+    <div className="page-content quiz-page qf-page">
+      <div className="qf-top">
+        <Link to="/practice" className="qf-icon-btn" aria-label="Close results and go to Practice">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </Link>
+        <div className="qf-grow" />
+        <button type="button" className="qf-icon-btn" onClick={() => shareResult(discInfo(selectedDiscipline).name)} aria-label="Share your score">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M5 13v7h14v-7" /></svg>
+        </button>
+      </div>
+      {shareNote && <p className="qf-toast" role="status">{shareNote}</p>}
+
+      <div className="qf-ring-wrap" data-a11y-label={`Quiz complete. Score: ${score} out of ${questions.length}, ${scorePercent} percent. ${msg}`}>
+        <div className="qf-ring">
+          <svg width="168" height="168" viewBox="0 0 168 168" aria-hidden="true">
+            <circle cx="84" cy="84" r="77" className="qf-ring-track" />
+            <circle cx="84" cy="84" r="77" className="qf-ring-fill" strokeDasharray={`${(RING_C * scorePercent) / 100} ${RING_C}`} />
+          </svg>
+          <div className="qf-ring-label">
+            <div className="qf-ring-score">{score}/{questions.length}</div>
+            <div className="qf-ring-sub">{scorePercent}% correct</div>
+          </div>
         </div>
       </div>
+
+      <div className="qf-headline">
+        <h1>{headline}</h1>
+        {arabicPart && <p className="qf-arabic arabic">{arabicPart}</p>}
+        <p>{encouragement}</p>
+      </div>
+
+      <div className="qf-stats">
+        <div className="qf-stat"><div className="qf-stat-n">{formatTime(elapsedMs)}</div><div className="qf-stat-l">Time</div></div>
+        <div className="qf-stat"><div className="qf-stat-n">{streakNow}</div><div className="qf-stat-l">Day streak</div></div>
+        <div className="qf-stat"><div className="qf-stat-n">{mistakes.length}</div><div className="qf-stat-l">To review</div></div>
+      </div>
+
+      {topicRows.length >= 2 && (
+        <div className="qf-explain">
+          <h2 className="qf-topics-title">By topic</h2>
+          <div className="qf-topics">
+            {topicRows.map(([id, t]) => {
+              const ratio = t.right / t.total
+              return (
+                <div key={id} className="qf-topic">
+                  <div className="qf-topic-head">
+                    <span className="qf-topic-name">{discInfo(id).name}</span>
+                    <span className="qf-topic-n">{t.right} of {t.total}</span>
+                  </div>
+                  <div className="qf-bar" role="img" aria-label={`${t.right} of ${t.total} correct in ${discInfo(id).name}`}>
+                    <div
+                      className={`qf-bar-fill ${ratio === 1 ? 'qf-bar-fill--ok' : ratio < 0.5 ? 'qf-bar-fill--low' : ''}`}
+                      style={{ width: `${Math.round(ratio * 100)}%` }}
+                    />
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      {coinsEarned > 0 && (
+        <div className="quiz-unlock-banner" data-a11y-label={`You earned ${coinsEarned} coin${coinsEarned !== 1 ? 's' : ''} from this quiz.`}>
+          <IconInline name="coin" /> +{coinsEarned} coin{coinsEarned !== 1 ? 's' : ''} earned
+        </div>
+      )}
+
+      {saveError && (
+        <div
+          className="quiz-unlock-banner quiz-unlock-banner--bad"
+          data-a11y-label={`This quiz was not saved. ${saveError}`}
+        >
+          <span><IconInline name="warning" /> This quiz wasn't saved. It won't count toward your quizzes taken or your streak. {saveError}</span>
+          <button className="btn btn-ghost quiz-retry-btn" onClick={retrySave} disabled={retryingSave}>
+            {retryingSave ? 'Retrying…' : 'Retry Save'}
+          </button>
+        </div>
+      )}
+
+      {merchCodeUnlocked && (
+        <div className="quiz-unlock-banner" data-a11y-label="You have reached 5,000 coins and unlocked a merchandise redemption code.">
+          <IconInline name="sparkle" /> You've reached 5,000 coins! Your redemption code is waiting in your{' '}
+          <Link to="/profile" className="quiz-inline-link">Profile</Link>.
+        </div>
+      )}
+
+      {unlockMsg && (
+        <div className="quiz-unlock-banner">
+          <IconInline name="sparkle" /> {unlockMsg}
+        </div>
+      )}
+
+      {showReview && mistakes.length > 0 && (
+        <div className="qf-review">
+          {mistakes.map((a, i) => (
+            <div
+              key={i}
+              className="qf-review-item"
+              data-a11y-label={`Question: ${a.question}. You answered ${a.options[a.chosen]}, incorrect. Correct answer: ${a.options[a.correct]}. ${a.explanation}`}
+            >
+              <p className="qf-review-q">{a.question}</p>
+              <p className="qf-review-line">You chose <em className="wrong-text">{a.options[a.chosen]}</em></p>
+              <p className="qf-review-line">Correct: <em className="correct-text">{a.options[a.correct]}</em></p>
+              {a.explanation && <p className="qf-review-exp">{a.explanation}</p>}
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="qf-actions">
+        {mistakes.length > 0 ? (
+          <>
+            <button type="button" className="qf-primary" onClick={() => setShowReview(v => !v)} aria-expanded={showReview}>
+              {showReview ? 'Hide mistakes' : `Review ${mistakes.length} ${mistakes.length === 1 ? 'mistake' : 'mistakes'}`}
+            </button>
+            <button type="button" className="qf-secondary" onClick={startQuiz}>Try again</button>
+          </>
+        ) : (
+          <button type="button" className="qf-primary" onClick={startQuiz}>Try again</button>
+        )}
+        <Link to="/practice" className="qf-secondary">Back to Practice</Link>
+        <button type="button" className="qf-text-btn" onClick={() => setPhase('select')}>Change discipline</button>
+      </div>
+
+      {nextQuizSuggestions.length > 0 && (
+        <div className="qf-next">
+          <h2 className="qf-next-title">Next quiz</h2>
+          <div className="quiz-discipline-options">
+            {nextQuizSuggestions.map(id => {
+              const info = discInfo(id)
+              return (
+                <button
+                  key={id}
+                  className="quiz-disc-btn"
+                  onClick={() => beginQuizWith(id, selectedLevel)}
+                  data-a11y-label={`Start a ${info.name} quiz, ${selectedLevel} level`}
+                >
+                  <span className="quiz-disc-icon"><span className="icon-inline">{info.icon}</span></span>
+                  <span className="quiz-disc-name">{info.name}</span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

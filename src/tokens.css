@@ -1,0 +1,157 @@
+/* ==========================================================================
+   Sual design tokens  (src/tokens.css)
+   --------------------------------------------------------------------------
+   ADDITIVE ONLY. Every name here is new (--color-*, --space-*, --text-*,
+   --radius-*, --z-*, ...). It does not touch the legacy variables in
+   index.css (--white, --regal-blue, --pastel-blue, --bg ...), so nothing that
+   exists today changes. Migrate one screen at a time to the new names.
+
+   Rules:
+   - Flat colours only. No gradients anywhere (progress bars included).
+   - Dark mode is toggled only by [data-theme="dark"] on <html>.
+   - Never hardcode hex in a component; use a token from this file.
+   - Do not override .arabic / .arabic-lg font classes.
+
+   Contrast (measured, WCAG): text tokens >= 4.5:1 on their surfaces.
+   ========================================================================== */
+
+:root {
+  /* ---- Brand (fixed, same in both themes) ---- */
+  --brand-navy: #094570;
+  --brand-sky: #85CCFF;
+
+  /* ---- Surfaces ---- */
+  --color-bg: #F0F8FF;              /* page background */
+  --color-surface: #FFFFFF;         /* cards */
+  --color-surface-raised: #FFFFFF;  /* modals, sheets, popovers */
+  --color-surface-sunken: #E8F4FD;  /* inputs, wells, tracks */
+  --color-border: #D0E8F8;
+  --color-border-strong: #A9D2EE;
+
+  /* ---- Text ---- */
+  --color-text: #0A2E47;            /* 14.0:1 on surface */
+  --color-text-secondary: #3F6C8C;  /* 5.6:1 on surface */
+  --color-text-muted: #4A6E86;      /* >= 4.5:1 on surface and page bg */
+
+  /* ---- Accent (primary actions, links, active nav) ---- */
+  --color-accent: #094570;
+  --color-on-accent: #FFFFFF;
+  --color-accent-soft: #E1F1FD;     /* tinted fill behind accent icons */
+  --color-focus: #094570;
+
+  /* ---- Status (always pair with an icon or label, never colour alone) ---- */
+  --color-success: #2E7D32;
+  --color-warning: #B45309;         /* Intermediate level, "due" counts */
+  --color-danger: #C62828;
+  --color-success-soft: #E6F4E7;
+  --color-warning-soft: #FDF0E1;
+  --color-danger-soft: #FBE7E7;
+
+  /* ---- Elevation (flat: border first, shadow only for floating layers) ---- */
+  --elev-0: none;
+  --elev-1: 0 1px 3px rgba(9, 69, 112, 0.08);
+  --elev-2: 0 8px 24px rgba(9, 69, 112, 0.14);
+
+  /* ---- Spacing (4px base) ---- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* ---- Radius ---- */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-pill: 999px;
+
+  /* ---- Type scale (UI = Inter, Arabic = Amiri via --font-arabic) ---- */
+  --text-xs: 0.75rem;     /* 12 */
+  --text-sm: 0.875rem;    /* 14 */
+  --text-base: 1rem;      /* 16 */
+  --text-lg: 1.125rem;    /* 18 */
+  --text-xl: 1.375rem;    /* 22 */
+  --text-2xl: 1.75rem;    /* 28 */
+  --text-3xl: 2.25rem;    /* 36 */
+  --leading-tight: 1.25;
+  --leading-normal: 1.5;
+  --leading-arabic: 2;    /* Arabic needs more line height than Latin */
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* ---- Layout ---- */
+  --tap-min: 44px;                  /* minimum touch target */
+  --nav-height: 64px;               /* bottom nav */
+  --page-gutter: var(--space-4);
+  --content-max: 640px;
+
+  /* ---- Layers (no component invents its own z-index) ---- */
+  --z-base: 0;
+  --z-sticky: 10;     /* sticky CTAs, headers */
+  --z-nav: 20;
+  --z-sheet: 30;      /* More sheet, modals */
+  --z-toast: 40;
+
+  /* ---- Motion ---- */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 320ms;
+}
+
+/* ==========================================================================
+   Dark theme
+   ========================================================================== */
+[data-theme="dark"] {
+  --color-bg: #16213E;
+  --color-surface: #1C2A45;
+  --color-surface-raised: #24355A;
+  --color-surface-sunken: #111A2E;
+  --color-border: #2F4166;
+  --color-border-strong: #44598A;
+
+  --color-text: #E8EAF6;            /* 11.9:1 on surface */
+  --color-text-secondary: #B8C1E8;  /* 8.1:1 */
+  --color-text-muted: #94A0D8;      /* 5.7:1 (old value was 3.3:1) */
+
+  --color-accent: #85CCFF;
+  --color-on-accent: #0A2E47;       /* 8.1:1 on accent */
+  --color-accent-soft: #26426A;
+  --color-focus: #85CCFF;
+
+  --color-success: #66BB6A;
+  --color-warning: #FFB347;
+  --color-danger: #FF8A80;
+  --color-success-soft: #1F3A2A;
+  --color-warning-soft: #3D3020;
+  --color-danger-soft: #402424;
+
+  --elev-1: none;                   /* dark: separate with borders, not shadows */
+  --elev-2: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+/* ==========================================================================
+   Base utilities that every screen can rely on
+   ========================================================================== */
+
+/* Visible keyboard / switch-access focus on every interactive element */
+:where(a, button, input, select, textarea, [role="button"], [tabindex]):focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Respect the system "reduce motion" setting */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+  }
+}

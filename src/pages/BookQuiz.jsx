@@ -180,6 +180,8 @@ export default function BookQuiz({ user }) {
   const [selectedSectionIdx, setSelectedSectionIdx] = useState(null)
   const [generateError, setGenerateError] = useState(null)
   const [paywallMsg, setPaywallMsg] = useState(null)
+  const [payBusy, setPayBusy] = useState(false)
+  const [payError, setPayError] = useState(null)
 
   const [activeQuiz, setActiveQuiz] = useState(null) // { id, questions, book_title, section_label, source_type }
   const [qIndex, setQIndex] = useState(0)
@@ -267,13 +269,26 @@ export default function BookQuiz({ user }) {
     }
   }
 
-  // Reference embeds the plan and the FULL Supabase user id, matching
-  // the format paystack-webhook's parseReference() expects:
-  // bookquiz_<plan>_<uuid>_<epoch ms>
-  const handlePaystack = (plan) => {
-    const ref = `bookquiz_${plan}_${user.id}_${Date.now()}`
-    const code = plan === 'annual' ? '7agvj5i4cl' : '254xl0pgx1'
-    window.location.href = `https://paystack.shop/pay/${code}?email=${encodeURIComponent(user.email)}&ref=${ref}`
+  // Payment starts on the server (the same initialize-payment function
+  // Spaces uses), which creates the Paystack transaction with a reference
+  // the webhook can read: bookquiz_<plan>_<user id>_<time>. The old
+  // version sent people to a fixed Paystack payment page with a reference
+  // in the URL, and payment pages ignore that, so Paystack made up its own
+  // reference and the webhook could not tell whose payment it was.
+  const handlePaystack = async (plan) => {
+    setPayError(null)
+    setPayBusy(true)
+    try {
+      const { data, error } = await supabase.functions.invoke('initialize-payment', {
+        body: { product: 'bookquiz', plan },
+      })
+      if (error || data?.error) throw new Error(data?.error || error.message)
+      window.location.href = data.authorization_url
+    } catch (err) {
+      console.error('Book Quiz payment failed to start:', err)
+      setPayError(err.message || 'Could not start the payment. Please try again.')
+      setPayBusy(false)
+    }
   }
 
   const generateQuiz = async () => {
@@ -469,9 +484,10 @@ export default function BookQuiz({ user }) {
             <div className="book-quiz-paywall">
               <p>{paywallMsg}</p>
               <div className="book-quiz-paywall-actions">
-                <button className="btn btn-primary" onClick={() => handlePaystack('monthly')}>₦2,000 / month →</button>
-                <button className="btn btn-primary" onClick={() => handlePaystack('annual')}>₦20,000 / year →</button>
+                <button className="btn btn-primary" onClick={() => handlePaystack('monthly')} disabled={payBusy}>₦2,000 / month →</button>
+                <button className="btn btn-primary" onClick={() => handlePaystack('annual')} disabled={payBusy}>₦20,000 / year →</button>
               </div>
+              {payError && <div className="book-quiz-error" style={{ marginTop: 12 }}>{payError}</div>}
             </div>
           )}
 

@@ -1,26 +1,84 @@
+.als {
+  --als-surface: #FFFFFF;
+  --als-surface2: #E6F2FC;
+  --als-border: #D3E6F4;
+  --als-text: #0A2E47;
+  --als-text2: #3F6C8C;
+  --als-navy: #094570;
+  --als-on-navy: #FFFFFF;
+  --als-bad: #B4234F;
+  --als-track: #D3E6F4;
+  display: flex; flex-direction: column; gap: 10px;
+}
+[data-theme="dark"] .als {
+  --als-surface: #16253F;
+  --als-surface2: #0B1426;
+  --als-border: #27395B;
+  --als-text: #EEF2FF;
+  --als-text2: #B8C4E6;
+  --als-navy: #85CCFF;
+  --als-on-navy: #0A2E47;
+  --als-bad: #FF9DB8;
+  --als-track: #27395B;
+}
+
 .blt-row {
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  padding: 16px 18px; background: #ffffff; border: 1.5px solid #c8d8e8; border-radius: 14px;
+  padding: 16px 18px; background: var(--als-surface); border: 1px solid var(--als-border); border-radius: 18px;
 }
 .blt-row--unsupported { opacity: 0.6; }
-.blt-title { font-size: 0.9rem; font-weight: 700; color: #094570; margin-bottom: 3px; }
-.blt-sub { font-size: 0.78rem; color: #6a8090; line-height: 1.5; }
-.blt-error { font-size: 0.75rem; color: #c0392b; margin-top: 6px; }
+.blt-title { font-size: 0.92rem; font-weight: 600; color: var(--als-text); margin: 0 0 3px; }
+.blt-sub { font-size: 0.78rem; color: var(--als-text2); line-height: 1.5; margin: 0; }
+.blt-error { font-size: 0.75rem; color: var(--als-bad); margin: 6px 0 0; }
+.blt-link {
+  background: none; border: none; padding: 0; margin-top: 8px; cursor: pointer;
+  color: var(--als-navy); font-size: 0.8rem; font-weight: 600; font-family: inherit; text-decoration: underline;
+}
 
 .blt-switch {
   flex-shrink: 0; width: 46px; height: 26px; border-radius: 100px; border: none;
-  background: #c8d8e8; cursor: pointer; position: relative; transition: background 0.2s ease;
+  background: var(--als-track); cursor: pointer; position: relative; transition: background 0.2s ease;
 }
-.blt-switch--on { background: #094570; }
+.blt-switch--on { background: var(--als-navy); }
 .blt-switch-knob {
   position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
-  background: #ffffff; transition: transform 0.2s ease;
+  background: #FFFFFF; transition: transform 0.2s ease;
 }
 .blt-switch--on .blt-switch-knob { transform: translateX(20px); }
 .blt-switch:disabled { opacity: 0.6; cursor: not-allowed; }
 
-[data-theme="dark"] .blt-row { background: #0f1f2e; border-color: #1e3448; }
-[data-theme="dark"] .blt-title { color: #85CCFF; }
-[data-theme="dark"] .blt-sub { color: #7f97ae; }
-[data-theme="dark"] .blt-switch { background: #1e3448; }
-[data-theme="dark"] .blt-switch--on { background: #85CCFF; }
+/* PIN setup sheet */
+.pinsheet-overlay {
+  position: fixed; inset: 0; z-index: 9990; background: rgba(10, 46, 71, 0.55);
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.pinsheet {
+  --als-surface: #FFFFFF; --als-surface2: #E6F2FC; --als-border: #D3E6F4;
+  --als-text: #0A2E47; --als-text2: #3F6C8C; --als-navy: #094570; --als-on-navy: #FFFFFF; --als-bad: #B4234F;
+  width: 100%; max-width: 440px; box-sizing: border-box;
+  background: var(--als-surface); color: var(--als-text);
+  border-radius: 28px 28px 0 0; padding: 12px 24px 28px; text-align: center;
+}
+[data-theme="dark"] .pinsheet {
+  --als-surface: #16253F; --als-surface2: #0B1426; --als-border: #27395B;
+  --als-text: #EEF2FF; --als-text2: #B8C4E6; --als-navy: #85CCFF; --als-on-navy: #0A2E47; --als-bad: #FF9DB8;
+}
+.pinsheet-grab { width: 40px; height: 4px; border-radius: 99px; background: var(--als-border); margin: 0 auto 18px; }
+.pinsheet-title { font-size: 1.1rem; font-weight: 600; margin: 0 0 6px; }
+.pinsheet-sub { font-size: 0.84rem; color: var(--als-text2); margin: 0 0 18px; min-height: 20px; }
+.pinsheet-sub--bad { color: var(--als-bad); }
+
+.pinsheet-seg {
+  display: inline-flex; padding: 4px; gap: 4px; margin-bottom: 22px;
+  background: var(--als-surface2); border-radius: 14px;
+}
+.pinsheet-seg-btn {
+  border: none; background: transparent; color: var(--als-text2); cursor: pointer;
+  padding: 8px 18px; border-radius: 10px; font-size: 0.84rem; font-weight: 600; font-family: inherit;
+}
+.pinsheet-seg-btn--on { background: var(--als-navy); color: var(--als-on-navy); }
+
+.pinsheet-cancel {
+  margin-top: 18px; background: none; border: none; cursor: pointer;
+  color: var(--als-text2); font-size: 0.9rem; font-weight: 600; font-family: inherit; padding: 10px 20px;
+}

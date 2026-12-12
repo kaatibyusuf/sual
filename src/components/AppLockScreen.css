@@ -1,54 +1,49 @@
 .alock-overlay {
   position: fixed; inset: 0; z-index: 9998;
   display: flex; align-items: center; justify-content: center;
-  background:
-    radial-gradient(ellipse at 50% 20%, rgba(133,204,255,0.14), transparent 60%),
-    linear-gradient(160deg, #062038 0%, #094570 45%, #0a2f52 100%);
-  padding: 24px;
-}
-
-.alock-lattice {
-  position: absolute; inset: 0; opacity: 0.05;
-  background-image:
-    linear-gradient(45deg, transparent 48%, rgba(133,204,255,0.5) 49%, rgba(133,204,255,0.5) 51%, transparent 52%),
-    linear-gradient(-45deg, transparent 48%, rgba(133,204,255,0.5) 49%, rgba(133,204,255,0.5) 51%, transparent 52%);
-  background-size: 64px 64px;
+  background: #0B2540;
+  padding: 24px; overflow-y: auto;
 }
 
 .alock-content {
-  position: relative; z-index: 1; max-width: 360px; width: 100%; text-align: center;
+  position: relative; max-width: 340px; width: 100%; text-align: center;
 }
 
-.alock-wordmark { font-size: 2.4rem; color: #85CCFF; margin-bottom: 32px; opacity: 0.9; }
+.alock-wordmark { font-size: 2.2rem; color: #85CCFF; margin-bottom: 18px; line-height: 1.3; }
 
 .alock-icon {
   display: inline-flex; align-items: center; justify-content: center;
   width: 72px; height: 72px; border-radius: 50%;
-  background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15);
-  color: #85CCFF; margin-bottom: 24px;
+  background: #16334F; border: 1px solid #2C4A68;
+  color: #85CCFF; margin: 8px 0 24px;
 }
 .alock-icon svg { width: 34px; height: 34px; }
 .alock-icon--pulsing { animation: alockPulse 1.2s ease-in-out infinite; }
 @keyframes alockPulse { 0%,100%{ transform: scale(1); opacity: 1; } 50%{ transform: scale(1.08); opacity: 0.7; } }
 
-.alock-title { color: #ffffff; font-size: 1.3rem; font-weight: 800; margin-bottom: 6px; }
-.alock-sub { color: rgba(255,255,255,0.65); font-size: 0.9rem; margin-bottom: 28px; min-height: 20px; }
+.alock-title { color: #FFFFFF; font-size: 1.25rem; font-weight: 600; margin: 0 0 6px; }
+.alock-sub { color: #B8C4E6; font-size: 0.9rem; margin: 0 0 26px; min-height: 20px; }
+.alock-sub--bad { color: #FF9DB8; }
 
 .alock-btn {
-  display: block; width: 100%; padding: 13px; border-radius: 100px; font-weight: 700; font-size: 0.9rem;
-  cursor: pointer; border: none; background: #ffffff; color: #094570; font-family: var(--font-ui);
+  display: block; width: 100%; height: 48px; border-radius: 16px; font-weight: 600; font-size: 0.92rem;
+  cursor: pointer; border: none; background: #85CCFF; color: #0A2E47; font-family: var(--font-ui, inherit);
   margin-bottom: 10px;
 }
-.alock-btn--secondary { background: rgba(255,255,255,0.14); color: #ffffff; border: 1px solid rgba(255,255,255,0.25); }
-.alock-btn--ghost { background: transparent; color: rgba(255,255,255,0.6); }
+.alock-btn--secondary { background: transparent; color: #FFFFFF; border: 1.5px solid #44598A; }
 
 .alock-recovery-link {
-  background: none; border: none; color: rgba(255,255,255,0.5); font-size: 0.8rem; cursor: pointer;
-  text-decoration: underline; margin-top: 8px; font-family: var(--font-ui);
+  background: none; border: none; color: #8FA0C8; font-size: 0.82rem; cursor: pointer;
+  text-decoration: underline; margin-top: 22px; font-family: var(--font-ui, inherit);
 }
 
 .alock-recovery-box {
-  margin-top: 16px; padding: 16px; background: rgba(255,255,255,0.06); border-radius: 14px;
-  border: 1px solid rgba(255,255,255,0.1);
+  margin-top: 14px; padding: 16px; background: #16334F; border-radius: 18px;
+  border: 1px solid #2C4A68; text-align: left;
 }
-.alock-recovery-box p { color: rgba(255,255,255,0.7); font-size: 0.82rem; line-height: 1.6; margin-bottom: 14px; }
+.alock-recovery-box p { color: #B8C4E6; font-size: 0.82rem; line-height: 1.6; margin: 0 0 14px; }
+.alock-recovery-box .alock-btn { margin-bottom: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .alock-icon--pulsing { animation: none; }
+}
