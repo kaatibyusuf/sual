@@ -112,3 +112,6 @@
 
 /* mobile overflow fix */
 @media (max-width: 768px) { .stories-page, .story-detail { min-width: 0; max-width: 100%; } .stories-grid { grid-template-columns: minmax(0, 1fr); } .story-card { min-width: 0; max-width: 100%; box-sizing: border-box; } .story-card-top { gap: 8px; min-width: 0; } .story-card-badges { min-width: 0; } .story-card-name, .story-card-arabic, .story-card-title, .story-detail-name, .story-detail-arabic, .story-detail-summary, .story-para, .story-lesson-item p { overflow-wrap: anywhere; } .stories-filters, .stories-filter-group { min-width: 0; max-width: 100%; } .story-detail-header, .story-detail-body, .story-detail-lessons, .story-detail-sources { box-sizing: border-box; } html[data-has-bottom-nav="true"] .story-reading-bar { top: calc(56px + env(safe-area-inset-top, 0px)); } }
+
+/* mobile overflow fix 2 */
+@media (max-width: 768px) { .stories-page { width: 100%; max-width: 100%; box-sizing: border-box; } .stories-filter-group { contain: inline-size; width: 100%; } }
