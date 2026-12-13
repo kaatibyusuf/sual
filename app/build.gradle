@@ -27,7 +27,7 @@ def twaManifest = [
     name: 'Sual', // The application name.
     launcherName: 'Sual', // The name shown on the Android Launcher.
     themeColor: '#F0F8FF', // The color used for the status bar.
-    themeColorDark: '#0B1426', // The color used for the dark status bar.
+    themeColorDark: '#16213D', // The color used for the dark status bar.
     navigationColor: '#FFFFFF', // The color used for the navigation bar.
     navigationColorDark: '#16253F', // The color used for the dark navbar.
     navigationDividerColor: '#D3E6F4', // The navbar divider color.

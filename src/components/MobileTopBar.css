@@ -69,3 +69,5 @@
 }
 
 @media (max-width: 768px) { html[data-has-bottom-nav="true"] .td-round-btn[aria-label="All sections"] { display: none; } }
+
+html[data-theme="dark"][data-has-bottom-nav="true"] .mtb { background: #16213D; border-bottom-color: #283859; color: #EEF2FF; } @media (max-width: 768px) { html[data-has-bottom-nav="true"] .toolbar { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; } }
