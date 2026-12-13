@@ -1,3 +1,4 @@
+import TextSizeStepper from '../components/TextSizeStepper.jsx'
 import ReferralProgress from '../components/ReferralProgress.jsx'
 import React, { useState, useEffect, useRef } from 'react'
 import { supabase } from '../lib/supabase.js'
@@ -518,21 +519,7 @@ export default function Profile({ user, userLevel, setUserLevel, fontSize, setFo
           <section className="pr-card">
             <p className="pr-card-title">Text size</p>
             <p className="pr-desc">Adjusts text size across the whole app.</p>
-            <div className="pr-sizes">
-              {FONT_SIZES.map(fs => {
-                const active = fontSize === fs.key
-                return (
-                  <button key={fs.key}
-                    className={`pr-size${active ? ' pr-size--on' : ''}`}
-                    onClick={() => setFontSize(fs.key)}
-                    disabled={active}
-                    data-a11y-label={`${fs.label} text size${active ? ', currently selected' : ''}`}>
-                    <span className="pr-size-a" style={{ fontSize: fs.px }}>A</span>
-                    <span className="pr-size-l">{fs.label}</span>
-                  </button>
-                )
-              })}
-            </div>
+            <TextSizeStepper fontSize={fontSize} setFontSize={setFontSize} />
           </section>
         )}
       </div>
