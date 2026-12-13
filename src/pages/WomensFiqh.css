@@ -179,3 +179,6 @@
 .wf-bbt-unit-toggle { margin-left: auto; min-height: 38px; padding: 0 12px; border: 1px solid var(--tp-border); border-radius: 999px; background: var(--tp-surface); color: var(--tp-text2); font-size: 0.76rem; font-weight: 600; cursor: pointer; }
 .wf-bbt-unit-toggle:hover { background: var(--tp-surface2); }
 .wf-bbt-history { margin-top: 8px; }
+
+/* day sheet: sit above nav and fit the screen */
+.wf-day-sheet-overlay { z-index: 1000; } .wf-page .wf-day-sheet { max-height: 85vh; max-height: 85dvh; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
