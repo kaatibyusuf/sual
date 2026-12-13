@@ -88,3 +88,5 @@
 /* Hide the voice-reader switch on the welcome and sign-in screens */
 body:has(.wc-page) .a11y-toggle-btn,
 body:has(.auth-logo) .a11y-toggle-btn { display: none !important; }
+
+body:has(.level-select-page) .a11y-toggle-btn { display: none !important; }
