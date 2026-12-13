@@ -10,15 +10,15 @@
   "navigationColorDark": "#000000",
   "navigationDividerColor": "#000000",
   "navigationDividerColorDark": "#000000",
-  "backgroundColor": "#FFFFFF",
+  "backgroundColor": "#094570",
   "enableNotifications": true,
   "startUrl": "/",
   "iconUrl": "https://app.usesual.com/icons/icon-512.png",
   "maskableIconUrl": "https://app.usesual.com/icons/icon-maskable-512.png",
   "splashScreenFadeOutDuration": 300,
   "signingKey": {
-    "path": "C:\\Users\\owner\\sual\\android.keystore",
-    "alias": "sual"
+    "path": "C:\\Users\\owner\\sual\\sual-upload.keystore",
+    "alias": "upload"
   },
   "appVersionName": "1.1.0",
   "appVersionCode": 10,
