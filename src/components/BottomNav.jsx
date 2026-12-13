@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { NavLink, useNavigate, useLocation } from 'react-router-dom'
 import './BottomNav.css'
+import './MobileTopBar.css'
 
 const P = {
   today: (<><path d="M4 11l8-7 8 7v9H4z" /><path d="M10 20v-6h4v6" /></>),
@@ -52,14 +53,14 @@ function Icon({ name, size = 22 }) {
 // keep a tab highlighted, so e.g. a lesson still lights up "Learn".
 const TABS = [
   { to: '/', icon: 'today', label: 'Today', match: ['/prayer-times', '/calendar'] },
-  { to: '/disciplines', icon: 'learn', label: 'Learn', match: ['/discipline', '/stories', '/fiqh', '/tawheed', '/duas', '/arabic-dictionary', '/seerah-class', '/arabiyyah-class', '/hadeeth-class', '/tajweed-class'] },
+  { to: '/disciplines', icon: 'learn', label: 'Learn', match: ['/discipline', '/stories', '/fiqh', '/tawheed', '/duas', '/arabic-dictionary', '/seerah-class','/arabiyyah-class', '/hadeeth-class', '/tajweed-class'] },
   { to: '/practice', icon: 'practice', label: 'Practice', match: ['/quiz', '/flashcards', '/hifdh'] },
   { to: '/spaces', icon: 'spaces', label: 'Spaces', match: [] },
   { to: '/profile', icon: 'me', label: 'Me', match: ['/dashboard', '/rewards', '/streak-history', '/leaderboard'] },
 ]
 
 // Everything else, in the "All sections" sheet (opened from the
-// menu button on Today).
+// menu button in the top bar, on every page).
 const MORE_ITEMS = [
   { to: '/disciplines', icon: 'disciplines', label: 'Disciplines' },
   { to: '/flashcards', icon: 'flashcards', label: 'Flashcards' },
@@ -86,6 +87,10 @@ function isActive(tab, pathname) {
   return pathname.startsWith(tab.to) || tab.match.some(m => pathname.startsWith(m))
 }
 
+// Arabic wordmark for the top bar, written as escapes so no editor or
+// console can garble it.
+const SUAL_AR = 'سُؤَال'
+
 export default function BottomNav() {
   const [moreOpen, setMoreOpen] = useState(false)
   const navigate = useNavigate()
@@ -97,7 +102,7 @@ export default function BottomNav() {
     navigate(path)
   }
 
-  // The menu button on Today opens the sheet via this event.
+  // Other menu buttons can still open the sheet via this event.
   useEffect(() => {
     const open = () => setMoreOpen(true)
     window.addEventListener('sual:open-more', open)
@@ -119,6 +124,20 @@ export default function BottomNav() {
 
   return (
     <>
+      <header className="mtb">
+        <button
+          type="button"
+          className="mtb-menu"
+          onClick={() => setMoreOpen(true)}
+          aria-label="Open menu"
+          aria-haspopup="dialog"
+        >
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+        </button>
+        <span className="mtb-logo arabic" aria-hidden="true">{SUAL_AR}</span>
+      </header>
       {moreOpen && (
         <div className="bottom-nav-overlay" onClick={() => setMoreOpen(false)} role="presentation">
           <div

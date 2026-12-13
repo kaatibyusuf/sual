@@ -1,0 +1,71 @@
+/* Mobile top bar: menu button on every page, content pushed below it.
+   Shown only where the bottom nav is shown (App.jsx sets data-has-bottom-nav). */
+.mtb { display: none; }
+
+@media (max-width: 768px) {
+  html[data-has-bottom-nav="true"] .mtb {
+    display: flex;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: calc(56px + env(safe-area-inset-top, 0px));
+    padding: env(safe-area-inset-top, 0px) 12px 0;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg, #F0F8FF);
+    border-bottom: 1px solid var(--border, #D3E6F4);
+    color: var(--text, #0A2E47);
+    z-index: 400;
+    box-sizing: border-box;
+  }
+
+  .mtb-menu {
+    width: 40px;
+    height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 12px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .mtb-menu:active { background: rgba(133, 204, 255, 0.25); }
+  .mtb-menu:focus-visible { outline: 2px solid #85CCFF; outline-offset: 2px; }
+
+  .mtb-logo {
+    font-family: var(--font-arabic, 'Amiri', serif);
+    font-size: 1.7rem;
+    line-height: 1;
+    color: inherit;
+  }
+
+  /* Push every page below the bar */
+  html[data-has-bottom-nav="true"] .main-content {
+    padding-top: calc(56px + env(safe-area-inset-top, 0px));
+  }
+
+  /* Theme switch moves into the top bar, right side */
+  html[data-has-bottom-nav="true"] .toolbar {
+    top: calc(env(safe-area-inset-top, 0px) + 14px);
+    right: 14px;
+    bottom: auto;
+    left: auto;
+    z-index: 450;
+  }
+
+  /* The "All sections" sheet must fit the screen and scroll inside itself */
+  .bottom-nav-sheet {
+    max-height: 85vh;
+    max-height: 85dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    box-sizing: border-box;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-width: 768px) { html[data-has-bottom-nav="true"] .td-round-btn[aria-label="All sections"] { display: none; } }
