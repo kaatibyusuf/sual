@@ -1,12 +1,1 @@
-[
-  {
-    "relation": ["delegate_permission/common.handle_all_urls"],
-    "target": {
-      "namespace": "android_app",
-      "package_name": "com.usesual.app",
-      "sha256_cert_fingerprints": [
-        "PASTE_PLAY_SIGNING_SHA256_HERE"
-      ]
-    }
-  }
-]
+[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"com.usesual.app","sha256_cert_fingerprints":["6E:07:54:73:11:B3:06:9A:A2:E6:BF:86:94:EF:03:7F:0A:27:FB:C4:D6:5D:D8:EB:3F:C4:21:EA:FB:47:E3:DE"]}}]
