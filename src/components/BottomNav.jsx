@@ -24,7 +24,6 @@ const P = {
   zakaat: (<><ellipse cx="12" cy="6" rx="7" ry="3" /><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6" /><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6" /></>),
   newMuslim: <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />,
   arabicDictionary: <path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5zM12 6v13" />,
-  fusuul: (<><rect x="4" y="4" width="16" height="4" rx="1" /><rect x="4" y="10" width="16" height="4" rx="1" /><rect x="4" y="16" width="16" height="4" rx="1" /></>),
   graph: (<><circle cx="6" cy="6" r="2.2" /><circle cx="18" cy="6" r="2.2" /><circle cx="12" cy="18" r="2.2" /><path d="M6 6l6 12M18 6l-6 12M6 6h12" /></>),
   feedback: <path d="M4 5h16v11H9l-5 4z" />,
   flame: <path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 2 2 2 0-3-1-5 1-8z" />,
@@ -53,7 +52,7 @@ function Icon({ name, size = 22 }) {
 // keep a tab highlighted, so e.g. a lesson still lights up "Learn".
 const TABS = [
   { to: '/', icon: 'today', label: 'Today', match: ['/prayer-times', '/calendar'] },
-  { to: '/disciplines', icon: 'learn', label: 'Learn', match: ['/discipline', '/stories', '/fiqh', '/tawheed', '/duas', '/arabic-dictionary', '/fusuul', '/seerah-class', '/arabiyyah-class', '/hadeeth-class', '/tajweed-class'] },
+  { to: '/disciplines', icon: 'learn', label: 'Learn', match: ['/discipline', '/stories', '/fiqh', '/tawheed', '/duas', '/arabic-dictionary', '/seerah-class', '/arabiyyah-class', '/hadeeth-class', '/tajweed-class'] },
   { to: '/practice', icon: 'practice', label: 'Practice', match: ['/quiz', '/flashcards', '/hifdh'] },
   { to: '/spaces', icon: 'spaces', label: 'Spaces', match: [] },
   { to: '/profile', icon: 'me', label: 'Me', match: ['/dashboard', '/rewards', '/streak-history', '/leaderboard'] },
@@ -77,7 +76,6 @@ const MORE_ITEMS = [
   { to: '/zakaat', icon: 'zakaat', label: 'Everything Zakaat' },
   { to: '/new-muslim', icon: 'newMuslim', label: 'New Muslim Path' },
   { to: '/arabic-dictionary', icon: 'arabicDictionary', label: 'Arabic Dictionary' },
-  { to: '/fusuul', icon: 'fusuul', label: 'Fusuul' },
   { to: '/streak-history', icon: 'flame', label: 'Streak History' },
 ]
 

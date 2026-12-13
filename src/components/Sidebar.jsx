@@ -180,13 +180,6 @@ const ICONS = {
       <path d="M13 7l3 3" />
     </svg>
   ),
-    fusuul: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="4" y="4" width="16" height="4" rx="1" />
-      <rect x="4" y="10" width="16" height="4" rx="1" />
-      <rect x="4" y="16" width="16" height="4" rx="1" />
-    </svg>
-  ),
   feedback: (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M21 12a8 8 0 1 1-3.4-6.5" />
@@ -227,7 +220,6 @@ const NAV_GROUPS = [
       { path: '/disciplines', label: 'Disciplines', icon: 'fiqh' },
       { path: '/stories', label: 'Stories', icon: 'stories' },
       { path: '/arabic-dictionary', label: 'Arabic Dictionary', icon: 'arabicDictionary' },
-      { path: '/fusuul', label: 'Fusuul', icon: 'fusuul' },
 
     ],
   },

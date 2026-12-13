@@ -52,7 +52,6 @@ const Adab = lazy(() => import('./pages/Adab.jsx'))
 const TajweedClass = lazy(() => import('./pages/TajweedClass.jsx'))
 const SeerahClass = lazy(() => import('./pages/SeerahClass.jsx'))
 const ArabiyyahClass = React.lazy(() => import('./pages/ArabiyyahClass'));
-const Fusuul = React.lazy(() => import('./pages/Fusuul'));
 const HadeethClass = React.lazy(() => import('./pages/HadeethClass'));
 
 // Public, unauthenticated — see the isPublicRoute check in AppInner
@@ -436,7 +435,6 @@ function AppInner() {
               <Route path="/tajweed-class" element={<TajweedClass user={user} />} />
               <Route path="/seerah-class" element={<SeerahClass user={user} />} />
               <Route path="/arabiyyah-class" element={<ArabiyyahClass user={user} />} />
-              <Route path="/fusuul" element={<Fusuul />} />
               <Route path="/hadeeth-class" element={<HadeethClass user={user} />} />
               <Route path="/streak-history" element={<StreakHistory user={user} />} />
               <Route path="*" element={<Home user={user} />} />
